@@ -1,0 +1,73 @@
+% Lead author: Reza Iraji
+% Paper coauthors: Felipe Galarza-Jimenez and Majid Zamani
+\section{Non-Vacuous Graph-Indexed Case Study}\label{sec:case-study-revised}
+We use a nonlinear coordination model that isolates the two mechanisms introduced by PC-CCs: relational reachability over state pairs and graph-indexed tracking of switching words. The benchmark is parameterized by the state dimension and therefore also addresses scalability beyond the submitted two-dimensional illustration.
+
+Let $x=(z_1,z_2,u)\in[0,1]^2\times[-1,1]^{n-2}$, $n\ge3$, and define
+\[
+q(u)=\frac{1}{n-2}\sum_{i=3}^n u_i^2,\quad
+r_1=\frac25+\frac1{10}q,\quad
+r_2=\frac3{10}+\frac2{25}q,
+\]
+with $P_\sigma(z)=z+(1-z)r_\sigma$. The two modes are
+\[
+f_1(x)=\bigl(P_1(z_1),P_1(z_1),(3/5)u\bigr),\qquad
+f_2(x)=\bigl(P_2(z_2),P_2(z_1),(-7/10)u\bigr).
+\]
+The domain is forward invariant because $r_\sigma\in[3/10,1/2]$ and both disagreement multipliers have magnitude below one.
+
+We use the path-complete graph
+\[
+\mathcal E=\{(1,1,1),(1,1,2),(1,2,2),(2,2,1)\}.
+\]
+For every edge $(p,\sigma,q)$, the $q$th progress coordinate of $f_\sigma(x)$ equals $P_\sigma(z_p)$. Set
+\[
+\mathcal X_0=\{x:0\le z_1,z_2\le1/20\},\qquad
+\mathcal X_{\mathrm{vf}}=\{x:4/5\le z_1,z_2\le19/20\}.
+\]
+Starting from zero and repeatedly applying mode 2 gives
+\[
+0.83193,\;0.882351,\;0.9176457,\;0.94235199
+\]
+for both progress coordinates at times $5$--$8$, followed by $0.959646393>19/20$ at time $9$. Hence PC-CC3 is exercised on four consecutive positive-time visits. Since every mode has $r_\sigma\ge3/10$, four transitions after any first visit imply
+\[
+z^+\ge1-(7/10)^4(1-z)\ge1-(7/10)^4/5=0.95198>19/20,
+\]
+so four is the global maximum number of visits.
+
+Define
+\[
+C_0(a,b)=500\left[(b-a)\left(\frac65-b\right)-\frac1{20}(1-a)\right],
+\qquad
+C_{p,q}(x,y)=C_0(x_p,y_q).
+\]
+The four $C_{p,q}$ are symbolically distinct degree-two polynomials and each contains a mixed source--destination term. For every graph edge, direct factorization gives PC-CC1 and PC-CC2. PC-CC3 holds with fixed multipliers
+\[
+s^{(2)}=1,\qquad s^{(3,a)}=0,\qquad s^{(3,b)}=\frac{41}{20},
+\]
+and exact product-domain margin
+\[
+\min_{x_0\in\mathcal X_0,\,y,y'\in\mathcal X_{\mathrm{vf}}}
+\left[C_{p,q}(x_0,y)-C_{p,r}(x_0,y')-1-\frac{41}{20}C_{q,r}(y,y')\right]
+=\frac{475}{3904}>0.
+\]
+Thus the well-foundedness implication is non-vacuous and strictly satisfied.
+
+For a controlled graph-benefit comparison, one-node certificates using the same sparse scalar template on coordinate $z_1$, coordinate $z_2$, or their average violate PC-CC1 with exact residuals $-315$, $-240$, and $-52.5$, respectively. This establishes an advantage for the graph-indexed family within the matched sparse template class; it is not a global nonexistence claim for unrestricted one-node polynomials.
+
+\begin{table}[t]
+\centering
+\caption{Exact reviewer-facing results.}
+\label{tab:revised-results}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Dimension & Graph & Visits & Degree & PC-CC3 margin\\
+\midrule
+$4$  & two node & $4$ & $2$ & $475/3904$\\
+$8$  & two node & $4$ & $2$ & $475/3904$\\
+$16$ & two node & $4$ & $2$ & $475/3904$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For completeness, the original platoon domain is also forward invariant. The leader update lies in $[2,5.36]$, the follower update lies in $[0,4.74]$ in mode 1 and $[0,4.68]$ in mode 2, and the post-transition leader--follower velocity difference is bounded below by $0.62$ and $0.68$, respectively. The legacy degree-six/four-visit numerical claim is not used because its sets admit at most one positive-time visit and its archived runs terminated with \texttt{SLOW\_PROGRESS}.

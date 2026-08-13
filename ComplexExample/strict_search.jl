@@ -1,0 +1,220 @@
+# Author: Reza Iraji
+using JuMP
+using MosekTools
+using DynamicPolynomials
+using MultivariatePolynomials
+using LinearAlgebra
+using Printf
+using Random
+using TSSOS
+
+include(joinpath(@__DIR__, "platoon_model.jl"))
+using .PlatoonModel
+
+const MOI = JuMP.MOI
+
+@polyvar x[1:2] y[1:2] yp[1:2] x0[1:2]
+
+function parse_degrees()
+    raw = get(ENV, "PCCC_DEGREES", "2,4,6")
+    return sort(unique(parse.(Int, strip.(split(raw, ',')))))
+end
+
+function multiplier_grid()
+    # Convex fixed-multiplier searches. Unit tau_3a is deliberately excluded.
+    return [
+        (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 0.5),
+        (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 1.0),
+        (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 2.0),
+        (tau_s2 = 1.0, tau_3a = 0.25, tau_3b = 1.0),
+        (tau_s2 = 0.5, tau_3a = 0.0,  tau_3b = 2.0),
+        (tau_s2 = 2.0, tau_3a = 0.0,  tau_3b = 2.0),
+    ]
+end
+
+function count_constraints(model::Model)
+    total = 0
+    for (F, S) in list_of_constraint_types(model)
+        total += num_constraints(model, F, S)
+    end
+    return total
+end
+
+strictly_certified(model::Model) =
+    termination_status(model) == MOI.OPTIMAL && primal_status(model) == MOI.FEASIBLE_POINT
+
+function sample_state(rng::AbstractRNG)
+    x2v = 6 * rand(rng)
+    x1v = x2v * rand(rng)
+    return [x1v, x2v]
+end
+
+function sample_gap_state(rng::AbstractRNG, bounds::Tuple{Float64, Float64})
+    g = bounds[1] + (bounds[2] - bounds[1]) * rand(rng)
+    x2v = g + (6 - g) * rand(rng)
+    return [x2v - g, x2v]
+end
+
+function numeric_polynomial(poly_data)
+    _, coef, mono = poly_data
+    values = value.(coef)
+    all(isfinite, values) || error("Solver returned non-finite coefficients.")
+    return sum((values[i] * mono[i] for i in eachindex(values)); init = 0.0), values
+end
+
+function evaluate(poly, substitutions...)
+    result = subs(poly, substitutions...)
+    return Float64(result)
+end
+
+function sampled_residuals(Cnum, nodes, edges, multipliers; samples = 800, seed = 2601001)
+    rng = MersenneTwister(seed)
+    min_sos1 = Inf
+    min_sos2 = Inf
+    min_sos3 = Inf
+
+    for _ in 1:samples
+        xv = sample_state(rng)
+        yv = sample_state(rng)
+        x0v = sample_gap_state(rng, X0_GAP)
+        yvf = sample_gap_state(rng, XVF_GAP)
+        ypvf = sample_gap_state(rng, XVF_GAP)
+
+        for (p, sigma, q) in edges
+            fx = f_sigma[sigma](xv)
+            min_sos1 = min(min_sos1, evaluate(Cnum[(p, q)], x => xv, y => fx))
+            for r in nodes
+                residual = evaluate(Cnum[(p, r)], x => xv, y => yv) -
+                           multipliers.tau_s2 * evaluate(Cnum[(q, r)], x => fx, y => yv)
+                min_sos2 = min(min_sos2, residual)
+            end
+        end
+
+        for p in nodes, q in nodes, r in nodes
+            residual = evaluate(Cnum[(p, q)], x => x0v, y => yvf) -
+                       evaluate(Cnum[(p, r)], x => x0v, y => ypvf) - 1.0 -
+                       multipliers.tau_3a * evaluate(Cnum[(p, q)], x => x0v, y => yvf) -
+                       multipliers.tau_3b * evaluate(Cnum[(q, r)], x => yvf, y => ypvf)
+            min_sos3 = min(min_sos3, residual)
+        end
+    end
+
+    return (sos1 = min_sos1, sos2 = min_sos2, sos3 = min_sos3)
+end
+
+function witness_residuals(Cnum)
+    # Repeated mode 1 follows the self-loop at graph node 1 in both graph
+    # configurations. The corrected witness visits X_vf at times 1--4.
+    trajectory = corrected_witness()
+    xinit = trajectory[1]
+
+    reach = [evaluate(Cnum[(1, 1)], x => xinit, y => trajectory[t + 1]) for t in 1:4]
+    segments = [evaluate(Cnum[(1, 1)], x => trajectory[t + 1], y => trajectory[t + 2]) for t in 1:3]
+    descent = [reach[t] - 1.0 - reach[t + 1] for t in 1:3]
+
+    return (reach = minimum(reach), segment = minimum(segments), descent = minimum(descent))
+end
+
+function build_and_solve(nodes, edges, degree, multipliers; quiet = true)
+    assert_multiplier_configuration(multipliers.tau_3a, multipliers.tau_3b)
+
+    model = Model(Mosek.Optimizer)
+    quiet && set_silent(model)
+
+    C = Dict{Tuple{Int, Int}, Any}()
+    for p in nodes, q in nodes
+        C[(p, q)] = add_poly!(model, [x; y], degree)
+    end
+
+    for (p, sigma, q) in edges
+        fval = f_sigma[sigma](x)
+        expr = subs(C[(p, q)][1], y => fval)
+        add_psatz!(model, expr, x, h_X(x), [], cld(maxdegree(expr), 2);
+                   QUIET = true, CS = false, TS = false, GroebnerBasis = true)
+    end
+
+    for (p, sigma, q) in edges, r in nodes
+        fval = f_sigma[sigma](x)
+        expr = C[(p, r)][1] - multipliers.tau_s2 * subs(C[(q, r)][1], x => fval)
+        add_psatz!(model, expr, [x; y], [h_X(x); h_X(y)], [], cld(maxdegree(expr), 2);
+                   QUIET = true, CS = false, TS = false, GroebnerBasis = true)
+    end
+
+    for p in nodes, q in nodes, r in nodes
+        Cpq = subs(C[(p, q)][1], x => x0)
+        Cpr = subs(C[(p, r)][1], x => x0, y => yp)
+        Cqr = subs(C[(q, r)][1], x => y, y => yp)
+        expr = Cpq - Cpr - 1.0 - multipliers.tau_3a * Cpq - multipliers.tau_3b * Cqr
+        domain = [h_X(x0); h_X0(x0); h_X(y); h_Xvf(y); h_X(yp); h_Xvf(yp)]
+        add_psatz!(model, expr, [x0; y; yp], domain, [], cld(maxdegree(expr), 2);
+                   QUIET = true, CS = false, TS = false, GroebnerBasis = true)
+    end
+
+    started = time()
+    optimize!(model)
+    elapsed = time() - started
+    return model, C, elapsed
+end
+
+function run_strict_search(label::String, nodes, edges)
+    outdir = joinpath(@__DIR__, "results")
+    mkpath(outdir)
+    summary_path = joinpath(outdir, "$(label)_summary.tsv")
+    cert_path = joinpath(outdir, "$(label)_certificates.txt")
+
+    isfile(cert_path) && rm(cert_path)
+
+    open(summary_path, "w") do summary
+        println(summary, "degree\ttau_s2\ttau_3a\ttau_3b\ttermination\tprimal\tdual\ttime_s\tvariables\tconstraints\tmin_sos1\tmin_sos2\tmin_sos3\tmin_witness_reach\tmin_witness_segment\tmin_witness_descent\taccepted")
+
+        for degree in parse_degrees(), multipliers in multiplier_grid()
+            @printf("[%s] degree=%d multipliers=(%.3g, %.3g, %.3g)\n",
+                    label, degree, multipliers.tau_s2, multipliers.tau_3a, multipliers.tau_3b)
+
+            model, C, elapsed = build_and_solve(nodes, edges, degree, multipliers)
+            term = termination_status(model)
+            primal = primal_status(model)
+            dual = dual_status(model)
+            accepted = false
+            residuals = (sos1 = NaN, sos2 = NaN, sos3 = NaN)
+            witness = (reach = NaN, segment = NaN, descent = NaN)
+
+            if strictly_certified(model)
+                Cnum = Dict{Tuple{Int, Int}, Any}()
+                coefficient_data = Dict{Tuple{Int, Int}, Vector{Float64}}()
+                for key in keys(C)
+                    Cnum[key], coefficient_data[key] = numeric_polynomial(C[key])
+                end
+                residuals = sampled_residuals(Cnum, nodes, edges, multipliers)
+                witness = witness_residuals(Cnum)
+                accepted = minimum((residuals.sos1, residuals.sos2, residuals.sos3,
+                                    witness.reach, witness.segment, witness.descent)) >= -1e-7
+
+                if accepted
+                    open(cert_path, "a") do cert
+                        println(cert, repeat("=", 78))
+                        println(cert, "label=$label degree=$degree multipliers=$multipliers")
+                        println(cert, "termination=$term primal=$primal dual=$dual elapsed_s=$elapsed")
+                        println(cert, "sampled_residuals=$residuals")
+                        println(cert, "four_visit_witness_residuals=$witness")
+                        for key in sort(collect(keys(Cnum)))
+                            println(cert, "C[$key] = ", Cnum[key])
+                            println(cert, "coefficients[$key] = ", repr(coefficient_data[key]))
+                        end
+                    end
+                end
+            end
+
+            println(summary, join((degree, multipliers.tau_s2, multipliers.tau_3a,
+                                   multipliers.tau_3b, term, primal, dual, elapsed,
+                                   num_variables(model), count_constraints(model),
+                                   residuals.sos1, residuals.sos2, residuals.sos3,
+                                   witness.reach, witness.segment, witness.descent,
+                                   accepted), "\t"))
+            flush(summary)
+        end
+    end
+
+    println("Summary written to $summary_path")
+    println("Only strict, full-precision certificates are appended to $cert_path")
+end

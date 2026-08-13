@@ -1,0 +1,28 @@
+% Lead author: Reza Iraji
+% Paper coauthors: Felipe Galarza-Jimenez and Majid Zamani
+
+% Insert immediately before Theorem 1.
+Although path-completeness is a property of the labeled graph alone, the existence of a PC-CC is what couples that graph to the switched dynamics. The theorem below characterizes exactly when the local graph-indexed certificate conditions are sound for arbitrary switching.
+
+% Optional lemma to shorten the sufficiency proof.
+\begin{lemma}[Path lifting]\label{lem:path-lifting}
+Let $\mathcal G=(\mathcal V,\mathcal E,\Sigma)$ be finite and path-complete. For every infinite word $\boldsymbol\sigma\in\Sigma^\omega$, there exists an infinite node sequence $(v_t)_{t\in\mathbb N}$ such that $(v_t,\boldsymbol\sigma(t),v_{t+1})\in\mathcal E$ for all $t$. The sequence need not be unique.
+\end{lemma}
+\begin{proof}
+At depth $T$, collect all graph paths labeled by the length-$T$ prefix of $\boldsymbol\sigma$. Path-completeness makes every level nonempty, and finiteness of $\mathcal V$ makes the prefix tree finitely branching. K\"onig's infinity lemma yields an infinite branch.
+\end{proof}
+
+% Use Lemma~\ref{lem:path-lifting} at the start of the sufficiency proof, then
+% prove the closure inequality by backward induction and apply PC-CC3 at
+% successive visit times. This removes the repeated path-existence discussion.
+
+% Rename the current SOS corollary as follows.
+\begin{proposition}[SOS sufficient conditions for PC-CCs]\label{prop:sos-pccc}
+The SOS conditions stated below imply PC-CC1--PC-CC3 on the corresponding compact semialgebraic domains.
+\end{proposition}
+
+% Add after the proposition or in the implementation remark.
+For a graph with $|\mathcal V|$ nodes and $|\mathcal E|$ edges, the direct encoding contains $|\mathcal E|$ SOS-1 conditions, $|\mathcal E||\mathcal V|$ SOS-2 conditions, and $|\mathcal V|^3$ SOS-3 conditions before domain-multiplier expansion. Thus richer graphs can reduce template conservatism while increasing semidefinite-program size. Joint optimization of certificates and premise multipliers is bilinear; the reported exact benchmark instead fixes $s^{(2)}=1$, $s^{(3,a)}=0$, and $s^{(3,b)}=41/20$.
+
+% Add to the limitations discussion.
+We do not prove that every persistent switched system admits a PC-CC over some finite path-complete graph or within a prescribed polynomial template. Completeness of unrestricted PC-CCs for all persistent systems remains open.

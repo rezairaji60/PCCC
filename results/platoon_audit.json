@@ -1,0 +1,67 @@
+{
+  "corrected_complex_example": {
+    "fifth_step_gap": 3.6654133881372535,
+    "gap_3p55_invariant_x2_threshold": 5.2992456651284,
+    "gaps_t1_to_t8": [
+      3.2552,
+      3.2794996608,
+      3.399123884430082,
+      3.5359885383919654,
+      3.6654133881372535,
+      3.7805231660852168,
+      3.8806105452978734,
+      3.9669637526210098
+    ],
+    "initial_state": [
+      2.4,
+      6.0
+    ],
+    "leader_after_two": 5.138816,
+    "modes": "all mode 1",
+    "no_return_after_step_5": true,
+    "visit_count": 4,
+    "visit_times": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "forward_invariance": {
+    "follower_mode1_range": [
+      0.0,
+      4.74
+    ],
+    "follower_mode2_range": [
+      0.0,
+      4.68
+    ],
+    "leader_range": [
+      2.0,
+      5.36
+    ],
+    "mode1_gap_margin": 0.62,
+    "mode1_gap_margin_exact": "31/50",
+    "mode2_gap_margin": 0.68,
+    "mode2_gap_margin_exact": "17/25"
+  },
+  "legacy_complex_example": {
+    "four_visit_claim_valid": false,
+    "gap_invariant_x2_threshold": 5.764195385955344,
+    "leader_after_two_max": 5.138816,
+    "max_positive_time_visits": 1,
+    "second_step_gap_min": 2.5925405,
+    "second_step_gap_min_exact": "5185081/2000000",
+    "xvf_upper": 2.5
+  },
+  "metadata": {
+    "evidence_policy": "Exact analytical values; no SOS certificate is claimed for the corrected platoon without a strict licensed solve.",
+    "generated_by": "scripts/platoon_audit.py",
+    "lead_author": "Reza Iraji",
+    "paper_authors": [
+      "Reza Iraji",
+      "Felipe Galarza-Jimenez",
+      "Majid Zamani"
+    ]
+  }
+}

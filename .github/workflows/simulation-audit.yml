@@ -1,0 +1,29 @@
+# Author: Reza Iraji
+name: simulation-audit
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analytical-regression-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run complete solver-free verification
+        run: python scripts/run_all_checks.py
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10'
+      - name: Verify explicit common degree-2 certificate
+        run: julia ScalableExample/explicit_degree2_certificate.jl 8
+      - name: Verify explicit graph-indexed degree-2 certificate
+        run: julia GraphIndexedExample/explicit_graph_certificate.jl 8

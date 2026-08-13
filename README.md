@@ -1,14 +1,87 @@
 # Path-Complete Closure Certificates (PC-CCs)
 
-Simulation code and examples for Path-Complete Closure Certificates (PC-CCs) applied to nonlinear switched systems.
+**Lead author and repository maintainer:** Reza Iraji  
+**Paper coauthors:** Felipe Galarza-Jimenez and Majid Zamani
+
+Reviewer-facing simulation code, exact certificates, audit records, manuscript snippets, and reproducibility material for the paper **“Formal Verification of Switched Systems via Path-Complete Closure Certificates.”**
 
 ![PC-CC Diagram](pccc_diagram.png)
 
-This repository currently includes:
+## Revision purpose
 
-* **Code of Simple Example**: one-node and two-node graph.
-  * *See [Simple_Case_Study.md](SimpleExample/Simple_CaseStudy.md) for a detailed explanation of the scenario where the system escapes the target set after a single step (Vacuous PC-CC3), successfully certified at Degree 2.*
-  * Scripts: `SimpleExample/S_pccc_onenode.jl` & `SimpleExample/S_pccc_twonode.jl`
-* **Code of Complex Example**: one-node and two-node graph.
-  * *See [Complex_Case_Study.md](ComplexExample/Complex_CaseStudy.md) for a detailed explanation of the scenario where the system remains inside the target set for up to 4 consecutive time steps (Non-Vacuous PC-CC3), successfully certified at Degree 6.*
-  * Scripts: `ComplexExample/pccc_onenode.jl` & `ComplexExample/pccc_twonode.jl`
+This branch was built to address the LCSS editor and reviewer concerns directly. It separates exact evidence from legacy solver output, replaces the unsupported degree-6/four-visit claim, demonstrates active PC-CC3 behavior above two dimensions, supplies a genuinely graph-indexed relational certificate, proves forward invariance of the platoon domain, and records the remaining work that must be completed before resubmission.
+
+## Evidence status
+
+| Item | Result | Evidence status |
+|---|---|---|
+| Legacy complex platoon | At most one positive-time visit; old four-visit claim is false | Exact audit |
+| Corrected platoon sets | Exactly four positive-time visits; domain is forward invariant | Exact behavioral audit; SOS synthesis pending |
+| Scalable nonlinear benchmark | Dimensions 2, 4, 8, 16; degree-2 relational certificate; four visits | Exact solver-free verification |
+| Two-node graph-indexed benchmark | Dimensions 3, 4, 8, 16; four distinct degree-2 relational functions | Exact solver-free verification |
+| PC-CC3 margin | `475/3904 > 0` with `s2=1`, `s3a=0`, `s3b=41/20` | Exact rational verification |
+| Matched one-node comparison | PC-CC1 residuals `-315`, `-240`, and `-52.5` | Exact, template-class comparison |
+| Corrected platoon MOSEK certificate | Not claimed | Licensed strict solve still required |
+
+The historical `ComplexExample/*_results.txt` files contain `SLOW_PROGRESS` output and, at degree four, zero polynomials. They are retained only for provenance and are **not publication-grade certificates**.
+
+## One-command verification
+
+```bash
+python scripts/run_all_checks.py
+```
+
+This runs 25 regression tests, compiles the Python sources, regenerates the audit JSON and trace CSV files in a temporary directory, compares them byte-for-byte with the committed results, and verifies authorship and manifest metadata.
+
+The exact Julia checks require only Julia Base:
+
+```bash
+julia ScalableExample/explicit_degree2_certificate.jl 8
+julia GraphIndexedExample/explicit_graph_certificate.jl 8
+```
+
+## Repository map
+
+- `SimpleExample/` — submitted one-step platoon tutorial. PC-CC3 is vacuous and the realized polynomial is affine even though the search template has degree at most two. Active scripts now require strict solver status and preserve the historical logs only as provenance.
+- `ComplexExample/` — audited platoon model, corrected four-visit sets, forward-invariance proof, strict solver-status handling, and licensed synthesis scripts.
+- `ScalableExample/` — exact nonlinear benchmark with a common degree-2 relational certificate for arbitrary dimension.
+- `GraphIndexedExample/` — strongest reviewer-facing two-node benchmark with four distinct relational certificates and matched one-node failures.
+- `results/` — generated JSON and CSV evidence with provenance rules.
+- `tests/` — exact regression and repository guardrail tests.
+- `manuscript/` — abstract, theorem/SOS edits, and a publication-ready simulation-section replacement.
+- `REVIEWER_SIMULATION_AUDIT.md` — technical audit of the submitted simulation and repository.
+- `REVIEWER_RESPONSE_MATRIX.md` — point-by-point action matrix for every reviewer comment.
+- `REVIEWER_EVIDENCE_INDEX.md` — concern-to-evidence navigation table.
+- `DRAFT_RESPONSE_TO_REVIEWERS.md` — response language for the computational comments.
+- `MANUSCRIPT_REVISION_CHECKLIST.md` — remaining resubmission work.
+- `metadata/reproducibility_manifest.json` — machine-readable claims, provenance, authorship, and limitations.
+
+## Strict SOS searches with MOSEK
+
+A licensed Julia/MOSEK installation is required for the corrected platoon searches and optional SOS verification:
+
+```bash
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia --project=. ComplexExample/pccc_onenode.jl
+julia --project=. ComplexExample/pccc_twonode.jl
+julia --project=. ScalableExample/sos_verify_degree2.jl
+```
+
+A numerical result is exported as a certificate only when JuMP reports both `MOI.OPTIMAL` and `MOI.FEASIBLE_POINT`, all coefficients are finite, deterministic implication residuals pass, and the explicit four-visit witness satisfies reachability and one-unit descent checks. `SLOW_PROGRESS`, `ALMOST_OPTIMAL`, rounded coefficients, and zero polynomials are never accepted as proof.
+
+## Claims appropriate for the revised paper
+
+The revised paper may state that the exact graph-indexed benchmark:
+
+- has dimensions above two;
+- exhibits exactly four visits under the slow switching execution;
+- has four distinct degree-2 relational certificate functions;
+- satisfies PC-CC1--3 with active, non-vacuous PC-CC3;
+- has exact PC-CC3 margin `475/3904`;
+- defeats three matched sparse one-node templates.
+
+The revised paper must not claim a strict corrected-platoon SOS certificate, unrestricted one-node infeasibility, or an external-method performance advantage until those experiments are completed.
+
+## Attribution and citation
+
+Reza Iraji is the lead author and maintainer of this revision package. The paper is coauthored by Reza Iraji, Felipe Galarza-Jimenez, and Majid Zamani. See `AUTHORS.md` and `CITATION.cff` for formal attribution.
