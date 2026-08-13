@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "package_version": "0.2.0",
+  "created_on": "2026-08-12",
+  "lead_author": "Reza Iraji",
+  "paper_authors": [
+    "Reza Iraji",
+    "Felipe Galarza-Jimenez",
+    "Majid Zamani"
+  ],
+  "repository": "AC-Disaster-Consulting/PCCC",
+  "base_commit": "8531fd24f5087f6a583430a0e40311fa1b0586fa",
+  "revision_branch": "agent/lcss-simulation-overhaul",
+  "verified_results": {
+    "legacy_platoon_max_positive_time_visits": 1,
+    "corrected_platoon_positive_time_visits": 4,
+    "platoon_forward_invariance_margins": {
+      "mode_1": "31/50",
+      "mode_2": "17/25"
+    },
+    "scalable_dimensions": [2, 4, 8, 16],
+    "graph_indexed_dimensions": [3, 4, 8, 16],
+    "certificate_degree": 2,
+    "certificate_nonzero_monomials": 5,
+    "sos3_exact_margin": "475/3904",
+    "regression_test_count": 25
+  },
+  "accepted_evidence": [
+    "exact rational arithmetic",
+    "deterministic regression tests",
+    "strict OPTIMAL and FEASIBLE_POINT numerical solves with full-precision validation"
+  ],
+  "known_limitations": [
+    "No strict corrected-platoon MOSEK certificate is claimed in this package.",
+    "One-node failure is established only for the documented matched sparse template class.",
+    "A quantitative external-method comparison remains to be completed before resubmission."
+  ]
+}
