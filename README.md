@@ -9,7 +9,7 @@ Reviewer-facing simulation code, exact certificates, audit records, manuscript s
 
 ## Revision purpose
 
-This branch was built to address the LCSS editor and reviewer concerns directly. It separates exact evidence from legacy solver output, replaces the unsupported degree-6/four-visit claim, demonstrates active PC-CC3 behavior above two dimensions, supplies a genuinely graph-indexed relational certificate, proves forward invariance of the platoon domain, and records the remaining work that must be completed before resubmission.
+This repository revision addresses the LCSS editor and reviewer concerns directly. It separates exact evidence from legacy solver output, replaces the unsupported degree-6/four-visit claim, demonstrates active PC-CC3 behavior above two dimensions, supplies a genuinely graph-indexed relational certificate, proves forward invariance of the platoon domain, and records the remaining work that must be completed before resubmission.
 
 ## Evidence status
 
@@ -31,7 +31,7 @@ The historical `ComplexExample/*_results.txt` files contain `SLOW_PROGRESS` outp
 python scripts/run_all_checks.py
 ```
 
-This runs 25 regression tests, compiles the Python sources, regenerates the audit JSON and trace CSV files in a temporary directory, compares them byte-for-byte with the committed results, and verifies authorship and manifest metadata.
+This runs 25 regression tests, compiles the Python sources, regenerates the audit JSON and trace CSV files in a temporary directory, compares the generated content with the committed results modulo platform newline representation, and verifies authorship and manifest metadata.
 
 The exact Julia checks require only Julia Base:
 
@@ -56,12 +56,25 @@ julia GraphIndexedExample/explicit_graph_certificate.jl 8
 - `MANUSCRIPT_REVISION_CHECKLIST.md` — remaining resubmission work.
 - `metadata/reproducibility_manifest.json` — machine-readable claims, provenance, authorship, and limitations.
 
-## Strict SOS searches with MOSEK
+## Julia environment and strict SOS searches with MOSEK
 
-A licensed Julia/MOSEK installation is required for the corrected platoon searches and optional SOS verification:
+The project targets Julia 1.11 or newer; Julia 1.12 is used in CI. TSSOS is sourced from its upstream GitHub repository at the stable `v1.5.2` tag through the `[sources]` section of `Project.toml`, because TSSOS is not resolved from Julia's General registry in this environment.
+
+From the repository root, first instantiate the environment:
 
 ```bash
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.status()'
+```
+
+On Windows PowerShell the equivalent command is:
+
+```powershell
+julia --project=. -e "using Pkg; Pkg.instantiate(); Pkg.status()"
+```
+
+A licensed MOSEK installation is then required for the corrected platoon searches and optional SOS verification:
+
+```bash
 julia --project=. ComplexExample/pccc_onenode.jl
 julia --project=. ComplexExample/pccc_twonode.jl
 julia --project=. ScalableExample/sos_verify_degree2.jl
