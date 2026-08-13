@@ -298,7 +298,7 @@ class RepositoryGuardrailTests(unittest.TestCase):
         self.assertEqual(manifest["lead_author"], "Reza Iraji")
         self.assertEqual(manifest["repository"], "AC-Disaster-Consulting/PCCC")
         self.assertEqual(manifest["base_commit"], "8531fd24f5087f6a583430a0e40311fa1b0586fa")
-        self.assertEqual(manifest["verified_results"]["regression_test_count"], 25)
+        self.assertEqual(manifest["verified_results"]["regression_test_count"], 28)
 
     def test_generated_audit_contains_provenance(self) -> None:
         report = json.loads((ROOT / "results" / "platoon_audit.json").read_text(encoding="utf-8"))
