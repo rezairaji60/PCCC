@@ -67,7 +67,7 @@ def verify_manifest() -> None:
         raise RuntimeError("reproducibility manifest has the wrong lead author")
     if manifest["repository"] != "AC-Disaster-Consulting/PCCC":
         raise RuntimeError("reproducibility manifest targets the wrong repository")
-    if manifest["verified_results"]["regression_test_count"] != 25:
+    if manifest["verified_results"]["regression_test_count"] != 28:
         raise RuntimeError("manifest regression-test count is stale")
 
 
