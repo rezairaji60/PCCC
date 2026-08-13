@@ -29,3 +29,11 @@ jobs:
         run: julia GraphIndexedExample/explicit_graph_certificate.jl 8
       - name: Instantiate Julia project including upstream TSSOS source
         run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.status()'
+      - name: Smoke-test strict-search configuration parsing
+        run: >-
+          julia --project=. -e '
+          include("ComplexExample/strict_search.jl");
+          @assert parse_degrees() == [2, 4, 6];
+          @assert parse_sos_order_offsets() == [0];
+          @assert any(m -> m.tau_3b == 2.05, parse_multiplier_grid());
+          println("strict-search configuration parser passed")'
