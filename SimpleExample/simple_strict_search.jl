@@ -15,7 +15,9 @@ const TAU_S2 = 1.0
 const TAU_3A = 1.0
 const TAU_3B = 1.0
 
-@polyvar x[1:2] y[1:2] yp[1:2] x0[1:2]
+# Keep DynamicPolynomials creation order compatible with the reverse-ordered
+# variable vectors expected internally by TSSOS v1.5.2.
+@polyvar x[1:2] x0[1:2] y[1:2] yp[1:2]
 
 strictly_certified(model::Model) =
     termination_status(model) == MOI.OPTIMAL && primal_status(model) == MOI.FEASIBLE_POINT

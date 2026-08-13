@@ -10,7 +10,9 @@ const MOI = JuMP.MOI
 # The n-dimensional dynamics depend on u only through
 # q(u) = sum(u_i^2)/(n-1) in [0,1]. Verifying the reduced (z,q) model is
 # therefore dimension-independent and avoids an artificial dense SOS lift.
-@polyvar z qv yz x0z ypz
+# Keep creation order compatible with the reverse-ordered variable vectors
+# expected internally by TSSOS v1.5.2.
+@polyvar z qv x0z yz ypz
 
 h_unit(v) = [v, 1 - v]
 h_X0(v) = [v, 1 // 20 - v]
