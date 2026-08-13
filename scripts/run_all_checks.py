@@ -71,14 +71,24 @@ def verify_manifest() -> None:
         raise RuntimeError("manifest regression-test count is stale")
 
 
+def normalized_text(path: Path) -> str:
+    """Read generated text with universal-newline normalization.
+
+    Git may check files out as CRLF on Windows while the generators intentionally
+    emit LF. Reproducibility should compare the generated numerical/text content,
+    not the platform-specific checkout representation of line endings.
+    """
+    return path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+
 def verify_generated_results() -> None:
     with tempfile.TemporaryDirectory(prefix="pccc-check-") as directory:
         out = Path(directory)
         run(sys.executable, "scripts/platoon_audit.py", "--json", str(out / "platoon_audit.json"), capture=True)
         run(sys.executable, "scripts/export_trace_data.py", "--outdir", str(out), capture=True)
         for name in GENERATED_FILES:
-            committed = (ROOT / "results" / name).read_bytes()
-            regenerated = (out / name).read_bytes()
+            committed = normalized_text(ROOT / "results" / name)
+            regenerated = normalized_text(out / name)
             if committed != regenerated:
                 raise RuntimeError(f"generated artifact is stale: results/{name}")
 
