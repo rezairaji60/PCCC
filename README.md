@@ -84,6 +84,28 @@ julia --project=. ScalableExample/sos_verify_degree2.jl
 
 A numerical result is exported as a certificate only when JuMP reports both `MOI.OPTIMAL` and `MOI.FEASIBLE_POINT`, all coefficients are finite, deterministic implication residuals pass, and the explicit four-visit witness satisfies reachability and one-unit descent checks. `SLOW_PROGRESS`, `ALMOST_OPTIMAL`, rounded coefficients, and zero polynomials are never accepted as proof.
 
+### Targeted platoon search controls
+
+The strict platoon scripts support three environment variables so follow-up experiments can vary one source of conservatism at a time:
+
+- `PCCC_DEGREES`: comma-separated certificate degrees, default `2,4,6`.
+- `PCCC_SOS_ORDER_OFFSETS`: comma-separated nonnegative offsets added to each polynomial's minimum admissible Putinar order, default `0`.
+- `PCCC_MULTIPLIERS`: semicolon-separated triples `tau_s2,tau_3a,tau_3b`. The unit value `tau_3a=1` is rejected for repeated-visit claims.
+
+The default multiplier grid now includes the exact scalable-example value `tau_3b=41/20=2.05`.
+
+A controlled degree-2, one-order-higher, single-multiplier two-node run on PowerShell is:
+
+```powershell
+$env:PCCC_DEGREES = "2"
+$env:PCCC_SOS_ORDER_OFFSETS = "1"
+$env:PCCC_MULTIPLIERS = "1,0,2.05"
+julia --project=. ComplexExample/pccc_twonode.jl
+Remove-Item Env:PCCC_DEGREES,Env:PCCC_SOS_ORDER_OFFSETS,Env:PCCC_MULTIPLIERS
+```
+
+The summary TSV records the offset and the resulting SOS-1, SOS-2, and SOS-3 orders. Increasing the order changes only the Putinar representation; it does not increase the degree of the unknown PC-CC polynomial.
+
 ## Claims appropriate for the revised paper
 
 The revised paper may state that the exact graph-indexed benchmark:
