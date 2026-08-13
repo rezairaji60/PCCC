@@ -13,7 +13,10 @@ using .PlatoonModel
 
 const MOI = JuMP.MOI
 
-@polyvar x[1:2] y[1:2] yp[1:2] x0[1:2]
+# TSSOS v1.5.2 uses a reverse binary search over the POP variable vector.
+# Keep creation order compatible with every variable vector passed to add_psatz!:
+# x, [x; y], and [x0; y; yp].
+@polyvar x[1:2] x0[1:2] y[1:2] yp[1:2]
 
 function parse_degrees()
     raw = get(ENV, "PCCC_DEGREES", "2,4,6")
