@@ -4,7 +4,7 @@ message: >-
   maintainer of this reviewer-facing reproducibility package.
 title: "Path-Complete Closure Certificates: Reproducibility and Reviewer Evidence Package"
 type: software
-version: 0.2.0
+version: 0.2.2
 date-released: 2026-08-12
 repository-code: "https://github.com/AC-Disaster-Consulting/PCCC"
 authors:

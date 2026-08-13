@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "package_version": "0.2.1",
+  "package_version": "0.2.2",
   "created_on": "2026-08-12",
   "lead_author": "Reza Iraji",
   "paper_authors": [
@@ -18,12 +18,45 @@
       "mode_1": "31/50",
       "mode_2": "17/25"
     },
+    "normalized_platoon_coordinates": {
+      "leader": "a=x2/6",
+      "velocity_difference": "d=(x2-x1)/6",
+      "domain": "0<=d<=a<=1",
+      "initial_interval": ["3/5", "19/30"],
+      "finite_visit_interval": ["8/15", "71/120"],
+      "solver_free_equivalence_check": "ComplexExample/verify_normalized_model.jl"
+    },
     "scalable_dimensions": [2, 4, 8, 16],
     "graph_indexed_dimensions": [3, 4, 8, 16],
     "certificate_degree": 2,
     "certificate_nonzero_monomials": 5,
     "sos3_exact_margin": "475/3904",
     "regression_test_count": 28
+  },
+  "licensed_numerical_runs": {
+    "environment": {
+      "operating_system": "Windows",
+      "julia": "1.12.6",
+      "tssos": "1.5.2",
+      "solver": "MOSEK through MosekTools; exact MOSEK release not yet recorded"
+    },
+    "corrected_platoon_physical_coordinates": {
+      "one_node_degree_2_minimum_order": "four INFEASIBLE and two SLOW_PROGRESS cases; no accepted certificate",
+      "one_node_degree_4_minimum_order": "all SLOW_PROGRESS; no accepted certificate",
+      "one_node_degree_6_minimum_order": "all SLOW_PROGRESS; no accepted certificate",
+      "two_node_degree_2_minimum_order": "all six tested tuples INFEASIBLE; no accepted certificate",
+      "matched_degree_2_offset_1_tau_2p05": {
+        "one_node": "SLOW_PROGRESS/NO_SOLUTION, 4989 JuMP variables",
+        "two_node": "SLOW_PROGRESS/NO_SOLUTION, 23292 JuMP variables"
+      }
+    },
+    "scalable_putinar_diagnostic": {
+      "pc_cc1_mode_1_first_certified_order": 4,
+      "pc_cc1_mode_2_first_certified_order_through_4": null,
+      "pc_cc2_mode_1_first_certified_order_through_4": null,
+      "pc_cc2_mode_2_first_certified_order_through_4": null,
+      "pc_cc3_first_certified_order": 2
+    }
   },
   "accepted_evidence": [
     "exact rational arithmetic",
@@ -32,7 +65,9 @@
   ],
   "known_limitations": [
     "No strict corrected-platoon MOSEK certificate is claimed in this package.",
-    "One-node failure is established only for the documented matched sparse template class.",
-    "A quantitative external-method comparison remains to be completed before resubmission."
+    "Negative fixed-grid synthesis outcomes are not global polynomial nonexistence proofs.",
+    "One-node failure for the exact graph-indexed benchmark is established only for the documented matched sparse template class.",
+    "A quantitative external-method comparison remains to be completed before resubmission.",
+    "The exact MOSEK version and hardware configuration still need to be recorded."
   ]
 }

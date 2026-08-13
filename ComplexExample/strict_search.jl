@@ -18,6 +18,9 @@ const MOI = JuMP.MOI
 # x, [x; y], and [x0; y; yp].
 @polyvar x[1:2] x0[1:2] y[1:2] yp[1:2]
 
+parse_coordinate_model() = coordinate_model(get(ENV, "PCCC_COORDINATES", "physical"))
+const SEARCH_MODEL = parse_coordinate_model()
+
 function parse_degrees()
     raw = get(ENV, "PCCC_DEGREES", "2,4,6")
     values = sort(unique(parse.(Int, strip.(split(raw, ',')))))
@@ -32,6 +35,13 @@ function parse_sos_order_offsets()
     isempty(values) && error("PCCC_SOS_ORDER_OFFSETS must contain at least one offset.")
     any(value -> value < 0, values) && error("PCCC_SOS_ORDER_OFFSETS values must be nonnegative.")
     return values
+end
+
+function parse_mosek_quiet()
+    raw = lowercase(strip(get(ENV, "PCCC_MOSEK_LOG", "0")))
+    raw in ("0", "false", "no", "off", "") && return true
+    raw in ("1", "true", "yes", "on") && return false
+    error("PCCC_MOSEK_LOG must be 0/1, false/true, no/yes, or off/on.")
 end
 
 const DEFAULT_MULTIPLIERS = [
@@ -82,15 +92,15 @@ strictly_certified(model::Model) =
     termination_status(model) == MOI.OPTIMAL && primal_status(model) == MOI.FEASIBLE_POINT
 
 function sample_state(rng::AbstractRNG)
-    x2v = 6 * rand(rng)
-    x1v = x2v * rand(rng)
-    return [x1v, x2v]
+    leader = SEARCH_MODEL.max_leader * rand(rng)
+    current_gap = leader * rand(rng)
+    return SEARCH_MODEL.state_from_leader_gap(leader, current_gap)
 end
 
-function sample_gap_state(rng::AbstractRNG, bounds::Tuple{Float64, Float64})
-    g = bounds[1] + (bounds[2] - bounds[1]) * rand(rng)
-    x2v = g + (6 - g) * rand(rng)
-    return [x2v - g, x2v]
+function sample_gap_state(rng::AbstractRNG, bounds)
+    current_gap = bounds[1] + (bounds[2] - bounds[1]) * rand(rng)
+    leader = current_gap + (SEARCH_MODEL.max_leader - current_gap) * rand(rng)
+    return SEARCH_MODEL.state_from_leader_gap(leader, current_gap)
 end
 
 function numeric_polynomial(poly_data)
@@ -114,12 +124,12 @@ function sampled_residuals(Cnum, nodes, edges, multipliers; samples = 800, seed 
     for _ in 1:samples
         xv = sample_state(rng)
         yv = sample_state(rng)
-        x0v = sample_gap_state(rng, X0_GAP)
-        yvf = sample_gap_state(rng, XVF_GAP)
-        ypvf = sample_gap_state(rng, XVF_GAP)
+        x0v = sample_gap_state(rng, SEARCH_MODEL.x0_gap)
+        yvf = sample_gap_state(rng, SEARCH_MODEL.xvf_gap)
+        ypvf = sample_gap_state(rng, SEARCH_MODEL.xvf_gap)
 
         for (p, sigma, q) in edges
-            fx = f_sigma[sigma](xv)
+            fx = SEARCH_MODEL.f_sigma[sigma](xv)
             min_sos1 = min(min_sos1, evaluate(Cnum[(p, q)], x => xv, y => fx))
             for r in nodes
                 residual = evaluate(Cnum[(p, r)], x => xv, y => yv) -
@@ -143,7 +153,7 @@ end
 function witness_residuals(Cnum)
     # Repeated mode 1 follows the self-loop at graph node 1 in both graph
     # configurations. The corrected witness visits X_vf at times 1--4.
-    trajectory = corrected_witness()
+    trajectory = SEARCH_MODEL.witness()
     xinit = trajectory[1]
 
     reach = [evaluate(Cnum[(1, 1)], x => xinit, y => trajectory[t + 1]) for t in 1:4]
@@ -170,20 +180,20 @@ function build_and_solve(nodes, edges, degree, multipliers, order_offset; quiet 
     sos3_order = 0
 
     for (p, sigma, q) in edges
-        fval = f_sigma[sigma](x)
+        fval = SEARCH_MODEL.f_sigma[sigma](x)
         expr = subs(C[(p, q)][1], y => fval)
         order = cld(maxdegree(expr), 2) + order_offset
         sos1_order = max(sos1_order, order)
-        add_psatz!(model, expr, x, h_X(x), [], order;
+        add_psatz!(model, expr, x, SEARCH_MODEL.h_X(x), [], order;
                    QUIET = true, CS = false, TS = false, GroebnerBasis = true)
     end
 
     for (p, sigma, q) in edges, r in nodes
-        fval = f_sigma[sigma](x)
+        fval = SEARCH_MODEL.f_sigma[sigma](x)
         expr = C[(p, r)][1] - multipliers.tau_s2 * subs(C[(q, r)][1], x => fval)
         order = cld(maxdegree(expr), 2) + order_offset
         sos2_order = max(sos2_order, order)
-        add_psatz!(model, expr, [x; y], [h_X(x); h_X(y)], [], order;
+        add_psatz!(model, expr, [x; y], [SEARCH_MODEL.h_X(x); SEARCH_MODEL.h_X(y)], [], order;
                    QUIET = true, CS = false, TS = false, GroebnerBasis = true)
     end
 
@@ -192,7 +202,14 @@ function build_and_solve(nodes, edges, degree, multipliers, order_offset; quiet 
         Cpr = subs(C[(p, r)][1], x => x0, y => yp)
         Cqr = subs(C[(q, r)][1], x => y, y => yp)
         expr = Cpq - Cpr - 1.0 - multipliers.tau_3a * Cpq - multipliers.tau_3b * Cqr
-        domain = [h_X(x0); h_X0(x0); h_X(y); h_Xvf(y); h_X(yp); h_Xvf(yp)]
+        domain = [
+            SEARCH_MODEL.h_X(x0);
+            SEARCH_MODEL.h_X0(x0);
+            SEARCH_MODEL.h_X(y);
+            SEARCH_MODEL.h_Xvf(y);
+            SEARCH_MODEL.h_X(yp);
+            SEARCH_MODEL.h_Xvf(yp);
+        ]
         order = cld(maxdegree(expr), 2) + order_offset
         sos3_order = max(sos3_order, order)
         add_psatz!(model, expr, [x0; y; yp], domain, [], order;
@@ -209,25 +226,29 @@ end
 function run_strict_search(label::String, nodes, edges)
     outdir = joinpath(@__DIR__, "results")
     mkpath(outdir)
-    summary_path = joinpath(outdir, "$(label)_summary.tsv")
-    cert_path = joinpath(outdir, "$(label)_certificates.txt")
+    coordinate_suffix = SEARCH_MODEL.slug == "physical" ? "" : "_$(SEARCH_MODEL.slug)"
+    summary_path = joinpath(outdir, "$(label)$(coordinate_suffix)_summary.tsv")
+    cert_path = joinpath(outdir, "$(label)$(coordinate_suffix)_certificates.txt")
 
     isfile(cert_path) && rm(cert_path)
 
     degrees = parse_degrees()
     order_offsets = parse_sos_order_offsets()
     multipliers_grid = parse_multiplier_grid()
+    quiet = parse_mosek_quiet()
+
+    println("coordinate model = $(SEARCH_MODEL.slug): $(SEARCH_MODEL.description)")
 
     open(summary_path, "w") do summary
-        println(summary, "degree\tsos_order_offset\tsos1_order\tsos2_order\tsos3_order\ttau_s2\ttau_3a\ttau_3b\ttermination\tprimal\tdual\ttime_s\tvariables\tconstraints\tmin_sos1\tmin_sos2\tmin_sos3\tmin_witness_reach\tmin_witness_segment\tmin_witness_descent\taccepted")
+        println(summary, "coordinates\tdegree\tsos_order_offset\tsos1_order\tsos2_order\tsos3_order\ttau_s2\ttau_3a\ttau_3b\ttermination\tprimal\tdual\ttime_s\tvariables\tconstraints\tmin_sos1\tmin_sos2\tmin_sos3\tmin_witness_reach\tmin_witness_segment\tmin_witness_descent\taccepted")
 
         for degree in degrees, order_offset in order_offsets, multipliers in multipliers_grid
-            @printf("[%s] degree=%d order_offset=%d multipliers=(%.3g, %.3g, %.3g)\n",
-                    label, degree, order_offset,
+            @printf("[%s/%s] degree=%d order_offset=%d multipliers=(%.3g, %.3g, %.3g)\n",
+                    label, SEARCH_MODEL.slug, degree, order_offset,
                     multipliers.tau_s2, multipliers.tau_3a, multipliers.tau_3b)
 
             model, C, elapsed, orders =
-                build_and_solve(nodes, edges, degree, multipliers, order_offset)
+                build_and_solve(nodes, edges, degree, multipliers, order_offset; quiet = quiet)
             term = termination_status(model)
             primal = primal_status(model)
             dual = dual_status(model)
@@ -249,7 +270,9 @@ function run_strict_search(label::String, nodes, edges)
                 if accepted
                     open(cert_path, "a") do cert
                         println(cert, repeat("=", 78))
-                        println(cert, "label=$label degree=$degree sos_order_offset=$order_offset")
+                        println(cert, "author=Reza Iraji")
+                        println(cert, "label=$label coordinates=$(SEARCH_MODEL.slug)")
+                        println(cert, "degree=$degree sos_order_offset=$order_offset")
                         println(cert, "orders=$orders multipliers=$multipliers")
                         println(cert, "termination=$term primal=$primal dual=$dual elapsed_s=$elapsed")
                         println(cert, "sampled_residuals=$residuals")
@@ -262,8 +285,9 @@ function run_strict_search(label::String, nodes, edges)
                 end
             end
 
-            println(summary, join((degree, order_offset, orders.sos1, orders.sos2,
-                                   orders.sos3, multipliers.tau_s2, multipliers.tau_3a,
+            println(summary, join((SEARCH_MODEL.slug, degree, order_offset,
+                                   orders.sos1, orders.sos2, orders.sos3,
+                                   multipliers.tau_s2, multipliers.tau_3a,
                                    multipliers.tau_3b, term, primal, dual, elapsed,
                                    num_variables(model), count_constraints(model),
                                    residuals.sos1, residuals.sos2, residuals.sos3,

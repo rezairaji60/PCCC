@@ -7,7 +7,7 @@
 
 Reza Iraji is the lead author of the PC-CC manuscript and the maintainer of this reviewer-facing reproducibility revision. The paper itself is coauthored by Reza Iraji, Felipe Galarza-Jimenez, and Majid Zamani.
 
-The audit scripts, regression tests, corrected simulation configurations, reviewer-response material, and reproducibility documentation in revision `0.2.0` are maintained under Reza Iraji's authorship. Existing historical files are retained for provenance and do not imply endorsement of superseded numerical claims.
+The audit scripts, regression tests, corrected simulation configurations, exact scalable and graph-indexed certificates, normalized platoon formulation, licensed-run evidence, reviewer-response material, and reproducibility documentation in revision `0.2.2` are maintained under Reza Iraji's authorship. Existing historical files are retained for provenance and do not imply endorsement of superseded numerical claims.
 
 ## Contact
 

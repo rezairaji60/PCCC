@@ -19,12 +19,23 @@
 - [ ] Position persistence as the infinite-horizon property `FG not X_vf` and add primary references.
 - [ ] Add a comparison table against common barriers, path-complete barriers, and common closure certificates.
 - [ ] Fix the abstract grammar, subject–verb agreement, graph caption, running header, and unused notation.
-- [ ] Report software versions, hardware, solver statuses, wall time, variables, and constraints for every licensed run.
+- [ ] Report Julia 1.12.6, TSSOS 1.5.2, the exact MOSEK release, hardware, solver statuses, wall time, variables, top-level constraints, and expanded PSD cone dimensions for the retained licensed runs.
+- [ ] State explicitly that the corrected-platoon physical-coordinate grids produced no strict certificate and that these bounded negative results are not global nonexistence proofs.
 - [ ] Compile the complete IEEE source and visually inspect every page.
+
+## Completed computational revision work
+
+- [x] Re-audit the legacy platoon sets and remove the unsupported degree-6/four-visit result from the evidentiary chain.
+- [x] Verify the corrected platoon has exactly four positive-time visits and prove forward invariance.
+- [x] Run the corrected-platoon physical-coordinate one-node and two-node searches with a licensed MOSEK installation under strict acceptance criteria.
+- [x] Record the negative/inconclusive physical-coordinate results, including the matched degree-2 offset-1 model sizes of 4,989 and 23,292 variables.
+- [x] Reproduce the exact scalable and graph-indexed degree-2 certificates in Python and Julia.
+- [x] Add an exactly equivalent normalized leader-gap formulation and a solver-free equivalence test.
+- [x] Add strict status, full-precision residual, witness, authorship, package, and TSSOS variable-order guardrails.
 
 ## Strongly recommended
 
-- [ ] Run the corrected platoon strict search with a licensed MOSEK installation.
+- [ ] Run the matched normalized-coordinate one-node and two-node degree-2 experiments before deciding whether the platoon should remain purely behavioral in the paper.
 - [ ] Compare against at least one external infinite-horizon verification or reachability method on the same model.
-- [ ] Commit the generated `Manifest.toml` after the first clean licensed Julia run.
+- [ ] Commit the generated `Manifest.toml` after confirming it contains only reproducible cross-platform dependencies and no machine-specific paths.
 - [ ] Ask every paper coauthor to review the revised claims and response letter before submission.
