@@ -20,19 +20,54 @@ const MOI = JuMP.MOI
 
 function parse_degrees()
     raw = get(ENV, "PCCC_DEGREES", "2,4,6")
-    return sort(unique(parse.(Int, strip.(split(raw, ',')))))
+    values = sort(unique(parse.(Int, strip.(split(raw, ',')))))
+    isempty(values) && error("PCCC_DEGREES must contain at least one degree.")
+    any(value -> value < 1, values) && error("PCCC_DEGREES values must be positive.")
+    return values
 end
 
-function multiplier_grid()
-    # Convex fixed-multiplier searches. Unit tau_3a is deliberately excluded.
-    return [
-        (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 0.5),
-        (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 1.0),
-        (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 2.0),
-        (tau_s2 = 1.0, tau_3a = 0.25, tau_3b = 1.0),
-        (tau_s2 = 0.5, tau_3a = 0.0,  tau_3b = 2.0),
-        (tau_s2 = 2.0, tau_3a = 0.0,  tau_3b = 2.0),
-    ]
+function parse_sos_order_offsets()
+    raw = get(ENV, "PCCC_SOS_ORDER_OFFSETS", "0")
+    values = sort(unique(parse.(Int, strip.(split(raw, ',')))))
+    isempty(values) && error("PCCC_SOS_ORDER_OFFSETS must contain at least one offset.")
+    any(value -> value < 0, values) && error("PCCC_SOS_ORDER_OFFSETS values must be nonnegative.")
+    return values
+end
+
+const DEFAULT_MULTIPLIERS = [
+    (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 0.5),
+    (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 1.0),
+    (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 2.0),
+    (tau_s2 = 1.0, tau_3a = 0.0,  tau_3b = 2.05),
+    (tau_s2 = 1.0, tau_3a = 0.25, tau_3b = 1.0),
+    (tau_s2 = 0.5, tau_3a = 0.0,  tau_3b = 2.0),
+    (tau_s2 = 2.0, tau_3a = 0.0,  tau_3b = 2.0),
+]
+
+function parse_multiplier_grid()
+    raw = strip(get(ENV, "PCCC_MULTIPLIERS", ""))
+    grid = if isempty(raw)
+        copy(DEFAULT_MULTIPLIERS)
+    else
+        parsed = NamedTuple[]
+        for entry in split(raw, ';')
+            fields = strip.(split(strip(entry), ','))
+            length(fields) == 3 || error(
+                "Each PCCC_MULTIPLIERS entry must be tau_s2,tau_3a,tau_3b; " *
+                "separate multiple entries with semicolons."
+            )
+            values = parse.(Float64, fields)
+            push!(parsed, (tau_s2 = values[1], tau_3a = values[2], tau_3b = values[3]))
+        end
+        parsed
+    end
+
+    for multipliers in grid
+        any(value -> value < 0, values(multipliers)) &&
+            error("All fixed S-procedure multipliers must be nonnegative.")
+        assert_multiplier_configuration(multipliers.tau_3a, multipliers.tau_3b)
+    end
+    return unique(grid)
 end
 
 function count_constraints(model::Model)
@@ -118,8 +153,9 @@ function witness_residuals(Cnum)
     return (reach = minimum(reach), segment = minimum(segments), descent = minimum(descent))
 end
 
-function build_and_solve(nodes, edges, degree, multipliers; quiet = true)
+function build_and_solve(nodes, edges, degree, multipliers, order_offset; quiet = true)
     assert_multiplier_configuration(multipliers.tau_3a, multipliers.tau_3b)
+    order_offset >= 0 || error("SOS order offset must be nonnegative.")
 
     model = Model(Mosek.Optimizer)
     quiet && set_silent(model)
@@ -129,17 +165,25 @@ function build_and_solve(nodes, edges, degree, multipliers; quiet = true)
         C[(p, q)] = add_poly!(model, [x; y], degree)
     end
 
+    sos1_order = 0
+    sos2_order = 0
+    sos3_order = 0
+
     for (p, sigma, q) in edges
         fval = f_sigma[sigma](x)
         expr = subs(C[(p, q)][1], y => fval)
-        add_psatz!(model, expr, x, h_X(x), [], cld(maxdegree(expr), 2);
+        order = cld(maxdegree(expr), 2) + order_offset
+        sos1_order = max(sos1_order, order)
+        add_psatz!(model, expr, x, h_X(x), [], order;
                    QUIET = true, CS = false, TS = false, GroebnerBasis = true)
     end
 
     for (p, sigma, q) in edges, r in nodes
         fval = f_sigma[sigma](x)
         expr = C[(p, r)][1] - multipliers.tau_s2 * subs(C[(q, r)][1], x => fval)
-        add_psatz!(model, expr, [x; y], [h_X(x); h_X(y)], [], cld(maxdegree(expr), 2);
+        order = cld(maxdegree(expr), 2) + order_offset
+        sos2_order = max(sos2_order, order)
+        add_psatz!(model, expr, [x; y], [h_X(x); h_X(y)], [], order;
                    QUIET = true, CS = false, TS = false, GroebnerBasis = true)
     end
 
@@ -149,14 +193,17 @@ function build_and_solve(nodes, edges, degree, multipliers; quiet = true)
         Cqr = subs(C[(q, r)][1], x => y, y => yp)
         expr = Cpq - Cpr - 1.0 - multipliers.tau_3a * Cpq - multipliers.tau_3b * Cqr
         domain = [h_X(x0); h_X0(x0); h_X(y); h_Xvf(y); h_X(yp); h_Xvf(yp)]
-        add_psatz!(model, expr, [x0; y; yp], domain, [], cld(maxdegree(expr), 2);
+        order = cld(maxdegree(expr), 2) + order_offset
+        sos3_order = max(sos3_order, order)
+        add_psatz!(model, expr, [x0; y; yp], domain, [], order;
                    QUIET = true, CS = false, TS = false, GroebnerBasis = true)
     end
 
     started = time()
     optimize!(model)
     elapsed = time() - started
-    return model, C, elapsed
+    orders = (sos1 = sos1_order, sos2 = sos2_order, sos3 = sos3_order)
+    return model, C, elapsed, orders
 end
 
 function run_strict_search(label::String, nodes, edges)
@@ -167,14 +214,20 @@ function run_strict_search(label::String, nodes, edges)
 
     isfile(cert_path) && rm(cert_path)
 
+    degrees = parse_degrees()
+    order_offsets = parse_sos_order_offsets()
+    multipliers_grid = parse_multiplier_grid()
+
     open(summary_path, "w") do summary
-        println(summary, "degree\ttau_s2\ttau_3a\ttau_3b\ttermination\tprimal\tdual\ttime_s\tvariables\tconstraints\tmin_sos1\tmin_sos2\tmin_sos3\tmin_witness_reach\tmin_witness_segment\tmin_witness_descent\taccepted")
+        println(summary, "degree\tsos_order_offset\tsos1_order\tsos2_order\tsos3_order\ttau_s2\ttau_3a\ttau_3b\ttermination\tprimal\tdual\ttime_s\tvariables\tconstraints\tmin_sos1\tmin_sos2\tmin_sos3\tmin_witness_reach\tmin_witness_segment\tmin_witness_descent\taccepted")
 
-        for degree in parse_degrees(), multipliers in multiplier_grid()
-            @printf("[%s] degree=%d multipliers=(%.3g, %.3g, %.3g)\n",
-                    label, degree, multipliers.tau_s2, multipliers.tau_3a, multipliers.tau_3b)
+        for degree in degrees, order_offset in order_offsets, multipliers in multipliers_grid
+            @printf("[%s] degree=%d order_offset=%d multipliers=(%.3g, %.3g, %.3g)\n",
+                    label, degree, order_offset,
+                    multipliers.tau_s2, multipliers.tau_3a, multipliers.tau_3b)
 
-            model, C, elapsed = build_and_solve(nodes, edges, degree, multipliers)
+            model, C, elapsed, orders =
+                build_and_solve(nodes, edges, degree, multipliers, order_offset)
             term = termination_status(model)
             primal = primal_status(model)
             dual = dual_status(model)
@@ -196,7 +249,8 @@ function run_strict_search(label::String, nodes, edges)
                 if accepted
                     open(cert_path, "a") do cert
                         println(cert, repeat("=", 78))
-                        println(cert, "label=$label degree=$degree multipliers=$multipliers")
+                        println(cert, "label=$label degree=$degree sos_order_offset=$order_offset")
+                        println(cert, "orders=$orders multipliers=$multipliers")
                         println(cert, "termination=$term primal=$primal dual=$dual elapsed_s=$elapsed")
                         println(cert, "sampled_residuals=$residuals")
                         println(cert, "four_visit_witness_residuals=$witness")
@@ -208,13 +262,19 @@ function run_strict_search(label::String, nodes, edges)
                 end
             end
 
-            println(summary, join((degree, multipliers.tau_s2, multipliers.tau_3a,
+            println(summary, join((degree, order_offset, orders.sos1, orders.sos2,
+                                   orders.sos3, multipliers.tau_s2, multipliers.tau_3a,
                                    multipliers.tau_3b, term, primal, dual, elapsed,
                                    num_variables(model), count_constraints(model),
                                    residuals.sos1, residuals.sos2, residuals.sos3,
                                    witness.reach, witness.segment, witness.descent,
                                    accepted), "\t"))
             flush(summary)
+
+            @printf("  -> orders=(%d,%d,%d) termination=%s primal=%s variables=%d constraints=%d accepted=%s\n",
+                    orders.sos1, orders.sos2, orders.sos3,
+                    string(term), string(primal), num_variables(model),
+                    count_constraints(model), accepted ? "true" : "false")
         end
     end
 
