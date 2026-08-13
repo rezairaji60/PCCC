@@ -21,7 +21,10 @@ class TSSOSVariableOrderTests(unittest.TestCase):
     def test_reduced_verifier_creation_order_matches_psatz_vectors(self) -> None:
         text = (ROOT / "ScalableExample" / "sos_verify_degree2.jl").read_text(encoding="utf-8")
         self.assertIn("@polyvar z qv x0z yz ypz", text)
-        self.assertIn("add_psatz!(model, p3, [x0z; yz; ypz]", text)
+        # The refactored verifier stores the PC-CC3 variables in the condition table
+        # and passes them to solve_putinar, which in turn passes vars to add_psatz!.
+        self.assertIn('push!(conditions, ("PC-CC3", p3,[x0z; yz; ypz]', text)
+        self.assertIn("add_psatz!(model, poly, vars, domain, [], order", text)
 
 
 if __name__ == "__main__":
