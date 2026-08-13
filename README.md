@@ -31,7 +31,7 @@ The historical `ComplexExample/*_results.txt` files contain `SLOW_PROGRESS` outp
 python scripts/run_all_checks.py
 ```
 
-This runs 25 regression tests, compiles the Python sources, regenerates the audit JSON and trace CSV files in a temporary directory, compares the generated content with the committed results modulo platform newline representation, and verifies authorship and manifest metadata.
+This runs 28 regression tests, compiles the Python sources, regenerates the audit JSON and trace CSV files in a temporary directory, compares the generated content with the committed results modulo platform newline representation, and verifies authorship, manifest metadata, strict solver-status guardrails, and TSSOS variable-order compatibility.
 
 The exact Julia checks require only Julia Base:
 
@@ -59,6 +59,8 @@ julia GraphIndexedExample/explicit_graph_certificate.jl 8
 ## Julia environment and strict SOS searches with MOSEK
 
 The project targets Julia 1.11 or newer; Julia 1.12 is used in CI. TSSOS is sourced from its upstream GitHub repository at the stable `v1.5.2` tag through the `[sources]` section of `Project.toml`, because TSSOS is not resolved from Julia's General registry in this environment.
+
+TSSOS v1.5.2 internally performs a reverse binary search over the variable vector passed to `add_psatz!`; the SOS scripts therefore preserve DynamicPolynomials creation order for every such vector. This is a software-interface requirement only and does not change the PC-CC inequalities or optimization problem.
 
 From the repository root, first instantiate the environment:
 
