@@ -1,39 +1,99 @@
 # Path-Complete Closure Certificates (PC-CCs)
 
-**Lead author and repository maintainer:** Reza Iraji  
-**Paper coauthors:** Felipe Galarza-Jimenez and Majid Zamani
+<p align="center">
+  <strong>Formal verification of persistence in switched systems using relational closure certificates and path-complete graphs.</strong>
+</p>
 
-Reviewer-facing simulation code, exact certificates, audit records, manuscript snippets, and reproducibility material for the paper **“Formal Verification of Switched Systems via Path-Complete Closure Certificates.”**
+<p align="center">
+  Reproducibility package for<br>
+  <strong>Formal Verification of Switched Systems via Path-Complete Closure Certificates</strong>
+</p>
 
-![PC-CC Diagram](pccc_diagram.png)
+<p align="center">
+  <strong>Lead author & repository maintainer:</strong> Reza Iraji<br>
+  <strong>Coauthors:</strong> Felipe Galarza-Jimenez and Majid Zamani
+</p>
 
-## Revision purpose
+<p align="center">
+  <img src="pccc_diagram.png" alt="Path-Complete Closure Certificate diagram" width="720">
+</p>
 
-This repository revision addresses the LCSS editor and reviewer concerns directly. It separates exact evidence from legacy solver output, removes the unsupported degree-6/four-visit claim, demonstrates active PC-CC3 behavior above two dimensions, supplies a genuinely graph-indexed relational certificate, proves forward invariance of the platoon domain, and records both successful and negative numerical experiments without overstatement.
+---
 
-## Evidence status
+## What this repository demonstrates
 
-| Item | Result | Evidence status |
-|---|---|---|
-| Legacy complex platoon | At most one positive-time visit; old four-visit claim is false | Exact audit |
-| Corrected platoon sets | Exactly four positive-time visits; domain is forward invariant | Exact behavioral audit |
-| Corrected platoon SOS search | No strict certificate in tested physical-coordinate degree/order/multiplier grids | Licensed negative computational result; not a nonexistence proof |
-| Scalable nonlinear benchmark | Dimensions 2, 4, 8, 16; degree-2 relational certificate; four visits | Exact solver-free verification |
-| Two-node graph-indexed benchmark | Dimensions 3, 4, 8, 16; four distinct degree-2 relational functions | Exact solver-free verification |
-| PC-CC3 margin | `475/3904 > 0` with `s2=1`, `s3a=0`, `s3b=41/20` | Exact rational verification; strict order-2 Putinar certificate |
-| Matched one-node comparison | PC-CC1 residuals `-315`, `-240`, and `-52.5` | Exact, template-class comparison |
+A Path-Complete Closure Certificate combines two ideas:
 
-The historical `ComplexExample/*_results.txt` files contain `SLOW_PROGRESS` output and, at degree four, zero polynomials. They are retained only for provenance and are **not publication-grade certificates**.
+1. a **relational closure certificate** that reasons about pairs of reachable states; and
+2. a **path-complete graph** that distributes certificate conditions across switching modes.
 
-## One-command verification
+The target property is persistence: trajectories may enter a designated finite-visit set several times, but must eventually leave it permanently. In temporal-logic notation, this is the infinite-horizon property
+
+\[
+\mathbf{F}\mathbf{G}\,\neg X_{\mathrm{vf}}.
+\]
+
+The revised computational package focuses on the cases that matter most for this property: non-vacuous repeated visits, relational dependence on both source and destination states, explicit graph indexing, exact low-degree certificates, and strict reproducibility.
+
+## Main verified results
+
+| Result | Verification |
+|---|---|
+| **Scalable nonlinear benchmark** | Same degree-2 relational PC-CC works for dimensions `n = 2, 4, 8, 16` |
+| **Non-vacuous repeated visits** | Exactly four visits to the finite-visit set in the slow execution |
+| **Exact PC-CC3 descent margin** | `475/3904 > 0` |
+| **Fixed multipliers** | `s2 = 1`, `s3a = 0`, `s3b = 41/20` |
+| **Graph-indexed benchmark** | Four distinct degree-2 functions `C_pq(x,y)` on a two-node path-complete graph |
+| **Matched one-node comparison** | Sparse one-node templates violate PC-CC1 by `-315`, `-240`, and `-52.5` |
+| **Corrected platoon behavior** | Exactly four positive-time visits; state domain is forward invariant |
+| **Forward-invariance margins** | `0.62` in mode 1 and `0.68` in mode 2 |
+| **Repository regression suite** | 28 tests pass with strict solver-status guardrails |
+
+The exact benchmark certificate is
+
+\[
+C(x,y)=500\left[(y_1-x_1)\left(\frac65-y_1\right)-\frac1{20}(1-x_1)\right],
+\]
+
+which is genuinely relational because it contains the mixed term `x_1 y_1`.
+
+## Why the revision exists
+
+The original computational record contained a degree-6/four-visit platoon claim that does not withstand re-verification. The revision therefore does **not** attempt to preserve that result.
+
+The audit found that:
+
+- the legacy platoon sets permit at most one positive-time visit;
+- archived high-degree runs terminated with `SLOW_PROGRESS` rather than strict optimality;
+- the degree-4 archived solution is the zero polynomial;
+- using `s3a = 1` cancels the leading PC-CC3 term and cannot certify genuine repeated visits with nonnegative `s3b`;
+- the submitted two-node polynomials collapse to destination-indexed state functions and therefore do not demonstrate the intended relational graph mechanism.
+
+The archived legacy solver outputs are **not publication-grade certificates** and are retained only for provenance.
+
+Those issues are corrected here with exact analyses, replacement benchmarks, strict solver acceptance, and explicit claim boundaries.
+
+> **Scientific policy:** `SLOW_PROGRESS`, `ALMOST_OPTIMAL`, rounded coefficients, zero polynomials, or unvalidated numerical candidates are never reported as certificates.
+
+## Quick verification
+
+### Complete solver-free check
 
 ```bash
 python scripts/run_all_checks.py
 ```
 
-This runs 28 regression tests, compiles the Python sources, regenerates the audit JSON and trace CSV files in a temporary directory, compares the generated content with the committed results modulo platform newline representation, and verifies authorship, manifest metadata, strict solver-status guardrails, and TSSOS variable-order compatibility.
+Expected ending:
 
-The exact Julia checks require only Julia Base:
+```text
+Ran 28 tests
+OK
+All PCCC repository checks passed.
+```
+
+### Exact Julia checks
+
+These programs reproduce the principal analytical evidence without a commercial solver:
 
 ```bash
 julia ScalableExample/explicit_degree2_certificate.jl 8
@@ -41,42 +101,72 @@ julia GraphIndexedExample/explicit_graph_certificate.jl 8
 julia ComplexExample/verify_normalized_model.jl
 ```
 
-## Repository map
+Representative output includes:
 
-- `SimpleExample/` — submitted one-step platoon tutorial. PC-CC3 is vacuous and the realized polynomial is affine even though the search template has degree at most two.
-- `ComplexExample/` — audited platoon model, corrected four-visit sets, forward-invariance proof, physical and normalized leader-gap coordinates, strict solver handling, and licensed synthesis scripts.
-- `ScalableExample/` — exact nonlinear benchmark with a common degree-2 relational certificate for arbitrary dimension.
-- `GraphIndexedExample/` — strongest reviewer-facing two-node benchmark with four distinct relational certificates and matched one-node failures.
-- `results/` — generated JSON and CSV evidence with provenance rules.
-- `tests/` — exact regression and repository guardrail tests.
-- `manuscript/` — abstract, theorem/SOS edits, and a publication-ready simulation-section replacement.
-- `SIMULATION_RESULTS.md` — reproduced exact and licensed numerical results.
-- `REVIEWER_SIMULATION_AUDIT.md` — technical audit of the submitted simulation and repository.
-- `REVIEWER_RESPONSE_MATRIX.md` — point-by-point action matrix for every reviewer comment.
-- `REVIEWER_EVIDENCE_INDEX.md` — concern-to-evidence navigation table.
-- `DRAFT_RESPONSE_TO_REVIEWERS.md` — response language for the computational comments.
-- `MANUSCRIPT_REVISION_CHECKLIST.md` — remaining resubmission work.
-- `metadata/reproducibility_manifest.json` — machine-readable claims, provenance, authorship, and limitations.
+```text
+finite-visit times = [5, 6, 7, 8]
+certificate degree = 2
+exact SOS-3 margin = 475//3904
+```
 
-## Julia environment and strict SOS searches with MOSEK
+and, for the graph-indexed benchmark,
 
-The project targets Julia 1.11 or newer; Julia 1.12 is used in CI. TSSOS is sourced from its upstream GitHub repository at stable tag `v1.5.2` through the `[sources]` section of `Project.toml`.
+```text
+C_11(x,y)=C0(x1,y1)
+C_12(x,y)=C0(x1,y2)
+C_21(x,y)=C0(x2,y1)
+C_22(x,y)=C0(x2,y2)
+matched one-node PC-CC1 witnesses = -315, -240, -105/2
+```
 
-TSSOS v1.5.2 internally performs a reverse binary search over the variable vector passed to `add_psatz!`; the SOS scripts therefore preserve DynamicPolynomials creation order for every such vector. This is a software-interface requirement only and does not change the PC-CC inequalities.
+## Repository structure
 
-Instantiate the project from the repository root:
+```text
+PCCC/
+├── ScalableExample/          exact degree-2 benchmark for arbitrary dimension
+├── GraphIndexedExample/      two-node graph-indexed benchmark and comparisons
+├── ComplexExample/           audited platoon model and strict SOS searches
+├── SimpleExample/            tutorial example retained for provenance
+├── manuscript/               replacement LaTeX fragments for the revision
+├── results/                  generated exact traces and audit artifacts
+├── scripts/                  reproducibility and audit utilities
+├── tests/                    regression and guardrail tests
+├── SIMULATION_RESULTS.md     verified numerical and exact result record
+├── REVIEWER_SIMULATION_AUDIT.md
+├── REVIEWER_RESPONSE_MATRIX.md
+├── REVIEWER_EVIDENCE_INDEX.md
+├── DRAFT_RESPONSE_TO_REVIEWERS.md
+└── REPRODUCIBILITY.md
+```
+
+### Recommended entry points
+
+- **Understand the main certificate:** `ScalableExample/Scalable_CaseStudy.md`
+- **Understand the graph advantage:** `GraphIndexedExample/Graph_Indexed_CaseStudy.md`
+- **Inspect the corrected platoon:** `ComplexExample/Complex_CaseStudy.md`
+- **Review all reproduced results:** `SIMULATION_RESULTS.md`
+- **Map evidence to reviewer comments:** `REVIEWER_EVIDENCE_INDEX.md`
+- **Reproduce the complete package:** `REPRODUCIBILITY.md`
+
+## Strict SOS environment
+
+The exact results above do not require MOSEK. The numerical synthesis experiments do.
+
+The project targets Julia 1.11 or later and is exercised with Julia 1.12 in CI. TSSOS is pinned to upstream tag `v1.5.2` in `Project.toml`.
+
+Instantiate the project:
 
 ```bash
 julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.status()'
 ```
 
-Windows PowerShell:
+PowerShell:
 
 ```powershell
 julia --project=. -e "using Pkg; Pkg.instantiate(); Pkg.status()"
 ```
 
-A licensed MOSEK installation is required for the strict numerical searches:
+With a licensed MOSEK installation:
 
 ```bash
 julia --project=. ComplexExample/pccc_onenode.jl
@@ -84,38 +174,56 @@ julia --project=. ComplexExample/pccc_twonode.jl
 julia --project=. ScalableExample/sos_verify_degree2.jl
 ```
 
-A numerical result is exported only when JuMP reports both `MOI.OPTIMAL` and `MOI.FEASIBLE_POINT`, all coefficients are finite, deterministic implication residuals pass, and the explicit four-visit witness satisfies reachability and one-unit descent checks. `SLOW_PROGRESS`, `ALMOST_OPTIMAL`, rounded coefficients, and zero polynomials are never accepted as proof.
+A numerical certificate is accepted only if all of the following hold:
 
-## Corrected-platoon numerical results reproduced to date
+- JuMP termination status is `MOI.OPTIMAL`;
+- primal status is `MOI.FEASIBLE_POINT`;
+- all extracted coefficients are finite;
+- deterministic implication residual checks pass; and
+- the explicit four-visit witness passes reachability, segment, and descent checks.
 
-Physical-coordinate licensed runs produced no accepted certificate:
+## Corrected platoon: what the solver runs actually say
 
-- one node, degree 2, minimum Putinar order: four tested tuples `INFEASIBLE`, two `SLOW_PROGRESS`;
-- one node, degrees 4 and 6, minimum Putinar order: all tested tuples `SLOW_PROGRESS`;
-- two nodes, degree 2, minimum Putinar order: all six tested tuples `INFEASIBLE`;
-- matched degree-2 tuple `(1,0,2.05)` with one extra Putinar order: one node used 4,989 variables and two nodes used 23,292 variables; both returned `SLOW_PROGRESS/NO_SOLUTION`.
+The corrected platoon is retained as an audited physical example, but **no strict polynomial PC-CC has been claimed for it**.
 
-These statements are bounded computational results, not proofs of global certificate nonexistence. Full details are in `SIMULATION_RESULTS.md`.
+Licensed physical-coordinate searches found:
 
-## Targeted platoon search controls
+| Configuration | Outcome |
+|---|---|
+| One node, degree 2, minimum Putinar order | Four tested tuples infeasible; two `SLOW_PROGRESS` |
+| One node, degree 4 | All tested tuples `SLOW_PROGRESS` |
+| One node, degree 6 | All tested tuples `SLOW_PROGRESS` |
+| Two nodes, degree 2, minimum Putinar order | All six tested tuples infeasible |
+| Degree 2, one extra Putinar order, `(1,0,2.05)` | Both graphs `SLOW_PROGRESS/NO_SOLUTION` |
 
-The strict scripts vary certificate degree, Putinar order, multiplier tuples, and numerical coordinates independently:
+The matched higher-order degree-2 models contained:
 
-- `PCCC_DEGREES`: comma-separated certificate degrees, default `2,4,6`;
-- `PCCC_SOS_ORDER_OFFSETS`: nonnegative offsets added to each polynomial's minimum Putinar order, default `0`;
-- `PCCC_MULTIPLIERS`: semicolon-separated triples `s2,s3a,s3b`;
-- `PCCC_COORDINATES`: `physical` or `normalized_gap`;
-- `PCCC_MOSEK_LOG=1`: expose the MOSEK log.
+- **4,989 JuMP variables** for one node;
+- **23,292 JuMP variables** for two nodes.
 
-The normalized leader-gap coordinates are
+These are bounded computational results for the tested templates, multiplier tuples, and relaxation orders. They are **not** proofs that unrestricted polynomial PC-CCs do not exist.
 
-```math
+To separate conditioning from formulation effects, the repository also provides the equivalent normalized coordinates
+
+\[
 a=x_2/6,\qquad d=(x_2-x_1)/6,
-```
+\]
 
-with `0 <= d <= a <= 1`. This invertible affine transformation improves coefficient scaling without changing the dynamics, graph, certificate degree, PC-CC inequalities, or visit count.
+with `0 <= d <= a <= 1`. The transformation preserves the dynamics and four-visit behavior exactly.
 
-A matched normalized degree-2 run at minimum and one-higher Putinar order is:
+## Search controls
+
+The strict platoon scripts expose independent controls for certificate degree, Putinar order, fixed multipliers, and numerical coordinates:
+
+| Environment variable | Meaning |
+|---|---|
+| `PCCC_DEGREES` | certificate degrees, e.g. `2` or `2,4` |
+| `PCCC_SOS_ORDER_OFFSETS` | extra Putinar relaxation order |
+| `PCCC_MULTIPLIERS` | semicolon-separated `s2,s3a,s3b` triples |
+| `PCCC_COORDINATES` | `physical` or `normalized_gap` |
+| `PCCC_MOSEK_LOG=1` | display MOSEK diagnostic output |
+
+Example:
 
 ```powershell
 $env:PCCC_COORDINATES = "normalized_gap"
@@ -125,30 +233,61 @@ $env:PCCC_MULTIPLIERS = "1,0,2.05"
 
 julia --project=. ComplexExample/pccc_onenode.jl
 julia --project=. ComplexExample/pccc_twonode.jl
-
-Remove-Item Env:PCCC_COORDINATES
-Remove-Item Env:PCCC_DEGREES
-Remove-Item Env:PCCC_SOS_ORDER_OFFSETS
-Remove-Item Env:PCCC_MULTIPLIERS
 ```
 
-Normalized results are written to separate files ending in `_normalized_gap_summary.tsv`, so physical-coordinate evidence is not overwritten.
+Increasing the Putinar order changes the SOS representation; it does **not** change the degree of the unknown PC-CC polynomial.
 
-Increasing `PCCC_SOS_ORDER_OFFSETS` changes only the Putinar representation. It does not increase the degree of the unknown PC-CC polynomial.
+## Claims supported by this repository
 
-## Claims appropriate for the revised paper
+The revised manuscript may state that the replacement graph-indexed benchmark:
 
-The revised paper may state that the exact graph-indexed benchmark:
-
-- has dimensions above two;
-- exhibits exactly four visits under the slow switching execution;
-- has four distinct degree-2 relational certificate functions;
-- satisfies PC-CC1--3 with active, non-vacuous PC-CC3;
+- operates in dimensions above two;
+- exhibits exactly four finite-set visits in the demonstrated slow execution;
+- uses four distinct degree-2 relational functions;
+- satisfies PC-CC1, PC-CC2, and a non-vacuous PC-CC3;
 - has exact PC-CC3 margin `475/3904`;
-- defeats three matched sparse one-node templates.
+- demonstrates a graph advantage over three matched sparse one-node templates.
 
-The revised paper must not claim a strict corrected-platoon SOS certificate, unrestricted one-node infeasibility, or an external-method performance advantage until those experiments are completed.
+The repository does **not** support claims of:
 
-## Attribution and citation
+- a strict corrected-platoon SOS certificate;
+- global nonexistence of an unrestricted one-node polynomial PC-CC;
+- superiority over external verification tools without a separate controlled comparison.
 
-Reza Iraji is the lead author and maintainer of this revision package. The paper is coauthored by Reza Iraji, Felipe Galarza-Jimenez, and Majid Zamani. See `AUTHORS.md` and `CITATION.cff` for formal attribution.
+## Reproducibility and provenance
+
+The repository deliberately separates three evidence levels:
+
+1. **Exact evidence** - rational identities, explicit factorizations, analytical bounds, and solver-free checks.
+2. **Audited behavioral evidence** - exact trajectory and forward-invariance calculations for the platoon.
+3. **Licensed numerical synthesis** - accepted only under strict status and full-precision validation rules.
+
+Important reviewer-facing documents:
+
+- `SIMULATION_RESULTS.md` - consolidated reproduced results;
+- `REVIEWER_SIMULATION_AUDIT.md` - audit of the previous computational claims;
+- `REVIEWER_RESPONSE_MATRIX.md` - comment-by-comment revision status;
+- `REVIEWER_EVIDENCE_INDEX.md` - direct mapping from reviewer concerns to evidence;
+- `DRAFT_RESPONSE_TO_REVIEWERS.md` - proposed response language;
+- `metadata/reproducibility_manifest.json` - machine-readable provenance and limitations.
+
+## Citation and authorship
+
+This repository is the reproducibility and reviewer-evidence package for:
+
+> **Formal Verification of Switched Systems via Path-Complete Closure Certificates**
+
+Paper authors:
+
+- **Reza Iraji** - lead author; repository maintainer
+- Felipe Galarza-Jimenez
+- Majid Zamani
+
+See `CITATION.cff` for machine-readable citation metadata and `AUTHORS.md` for repository stewardship.
+
+---
+
+<p align="center">
+  <strong>Reproducible evidence over optimistic solver output.</strong><br>
+  Every publication-facing claim in this repository is either exactly verified, explicitly bounded, or clearly marked as unresolved.
+</p>
