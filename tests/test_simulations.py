@@ -285,7 +285,6 @@ class RepositoryGuardrailTests(unittest.TestCase):
             ROOT / "CITATION.cff",
             ROOT / "Project.toml",
             ROOT / "REVIEWER_SIMULATION_AUDIT.md",
-            ROOT / "MANUSCRIPT_SIMULATION_REPLACEMENT.md",
             ROOT / "ScalableExample" / "Scalable_CaseStudy.md",
             ROOT / "GraphIndexedExample" / "Graph_Indexed_CaseStudy.md",
         ]
