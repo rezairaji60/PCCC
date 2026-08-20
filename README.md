@@ -30,7 +30,7 @@ The nonlinear platoon benchmark is preserved from the submitted case study:
 - same finite-visit specification;
 - same benchmark graph.
 
-The repository separates verified results from exploratory solver attempts. Failed numerical searches are not used as certificates.
+The repository separates verified results from exploratory solver attempts. Failed numerical searches are not used as certificates. Exploratory solver outputs and approximate numerical iterates are **not publication-grade certificates** and are not reported as verified results.
 
 ## Quick start
 
