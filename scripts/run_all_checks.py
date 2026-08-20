@@ -25,7 +25,6 @@ AUTHORSHIP_FILES = (
     "REPRODUCIBILITY.md",
     "REVIEWER_SIMULATION_AUDIT.md",
     "REVIEWER_RESPONSE_MATRIX.md",
-    "MANUSCRIPT_SIMULATION_REPLACEMENT.md",
     "SIMULATION_RESULTS.md",
     "ScalableExample/Scalable_CaseStudy.md",
     "GraphIndexedExample/Graph_Indexed_CaseStudy.md",
@@ -34,13 +33,7 @@ AUTHORSHIP_FILES = (
 
 
 def run(*args: str, capture: bool = False) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        args,
-        cwd=ROOT,
-        check=True,
-        text=True,
-        capture_output=capture,
-    )
+    return subprocess.run(args, cwd=ROOT, check=True, text=True, capture_output=capture)
 
 
 def verify_authorship() -> None:
@@ -72,12 +65,6 @@ def verify_manifest() -> None:
 
 
 def normalized_text(path: Path) -> str:
-    """Read generated text with universal-newline normalization.
-
-    Git may check files out as CRLF on Windows while the generators intentionally
-    emit LF. Reproducibility should compare the generated numerical/text content,
-    not the platform-specific checkout representation of line endings.
-    """
     return path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
@@ -96,7 +83,6 @@ def verify_generated_results() -> None:
 def main() -> None:
     verify_authorship()
     verify_manifest()
-
     run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v")
 
     compiled = compileall.compile_dir(ROOT / "scripts", quiet=1)
