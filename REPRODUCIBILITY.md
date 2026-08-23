@@ -3,119 +3,111 @@
 **Lead author and repository maintainer:** Reza Iraji  
 **Paper coauthors:** Felipe Galarza-Jimenez and Majid Zamani
 
-## Evidence levels
+## Evidence hierarchy
 
-This repository separates claims into three levels.
+The revised repository uses two evidence classes.
 
-1. **Exact, solver-free evidence.** Rational-arithmetic proofs and deterministic regression tests establish the scalable and graph-indexed degree-2 certificates, the four-visit traces, the exact PC-CC3 margin, and the normalized/physical platoon-coordinate equivalence.
-2. **Audited behavioral evidence.** Exact calculations establish the legacy platoon failure, the corrected four-visit platoon trajectory, and forward invariance. No corrected-platoon SOS certificate is claimed at this level.
-3. **Licensed numerical synthesis.** MOSEK/TSSOS searches are accepted only with strict termination and primal-feasibility statuses, full-precision coefficients, sampled implication residuals, and explicit four-visit witness checks.
+1. **Exact, solver-free evidence.** Rational-arithmetic scripts and deterministic regression tests establish the four-visit traces, the physical/normalized platoon equivalence, the scalable degree-two certificate, the graph-indexed degree-two certificate, the exact original PC-CC3 margin `475/3904`, and the matched sparse one-node counterexamples.
+2. **Strict licensed SOS evidence.** The four-visit platoon ranked certificate is accepted only when every nontrivial Positivstellensatz/SOS block terminates `OPTIMAL` with primal status `FEASIBLE_POINT`.
 
-## One-command check
+No `SLOW_PROGRESS`, `ALMOST_OPTIMAL`, rounded iterate, or exploratory failed search is part of the reviewer-facing evidentiary chain.
+
+## Solver-free verification
+
+Run:
 
 ```bash
 python scripts/run_all_checks.py
-```
-
-This command:
-
-- runs all 28 regression tests;
-- compiles every Python source file;
-- regenerates the audit JSON and trace CSV files in a temporary directory;
-- compares regenerated textual content modulo platform newline representation;
-- verifies repository authorship and manifest metadata.
-
-## Direct exact checks
-
-```bash
-python -m unittest discover -s tests -v
-python scripts/platoon_audit.py --json results/platoon_audit.json
-python scripts/export_trace_data.py --outdir results
+julia ComplexExample/verify_normalized_model.jl
 julia ScalableExample/explicit_degree2_certificate.jl 8
 julia GraphIndexedExample/explicit_graph_certificate.jl 8
-julia ComplexExample/verify_normalized_model.jl
 ```
 
-These Julia checks use Julia Base only. Commercial software is not required for the main exact evidence.
+`python scripts/run_all_checks.py` runs the regression suite, compiles Python sources, regenerates deterministic result files in a temporary directory, and compares them against the committed artifacts.
 
-## Julia project setup
+## Julia environment
+
+Instantiate the committed environment:
 
 ```bash
 julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.status()'
 ```
 
-The project sources TSSOS v1.5.2 from its upstream GitHub release. Julia 1.12 is used in CI.
+The committed `Manifest.toml` currently records:
 
-## Licensed SOS checks
+- Julia environment generated with Julia 1.12.x;
+- TSSOS 1.5.2;
+- MosekTools 0.15.10;
+- Mosek.jl 11.2.0.
+
+`Mosek` is a transitive dependency of `MosekTools`, so `using Mosek` is not guaranteed to work from this project. To query the package versions without modifying the environment, use:
 
 ```bash
-julia --project=. ComplexExample/pccc_onenode.jl
-julia --project=. ComplexExample/pccc_twonode.jl
-julia --project=. ScalableExample/sos_verify_degree2.jl
+julia --project=. -e 'using Pkg; for p in values(Pkg.dependencies()); if p.name in ("Mosek","MosekTools"); println(p.name, " ", p.version); end; end'
 ```
 
-Do not report a numerical certificate unless all acceptance fields in the strict-search summary are satisfied. `SLOW_PROGRESS`, `ALMOST_OPTIMAL`, rounded coefficients, or a zero polynomial are not certificates.
+## Final four-visit platoon SOS verification
 
-## Controlled corrected-platoon experiments
+Run:
 
-The strict search supports:
+```bash
+julia --project=. ComplexExample/verify_target_local_ranked_pccc.jl
+```
+
+The verifier keeps the submitted graph
 
 ```text
-PCCC_DEGREES
-PCCC_SOS_ORDER_OFFSETS
-PCCC_MULTIPLIERS
-PCCC_COORDINATES
-PCCC_MOSEK_LOG
+(1,1,1), (1,2,2), (2,2,1), (1,1,2)
 ```
 
-The default physical coordinates are `x=[follower velocity, leader velocity]`. The numerically scaled alternative is
+and the physical nonlinear plant and sets unchanged. It verifies:
 
-```math
-a=x_2/6,\qquad d=(x_2-x_1)/6,
+- exact reachability preflight and four-visit witness;
+- target-local one-step graph closure;
+- target-local backward propagation with the premise retained as a semialgebraic generator;
+- nonnegative affine rank on the reachable target set;
+- recurrent-node unit rank descent.
+
+The reported successful run had all SOS blocks `OPTIMAL/FEASIBLE_POINT`, and the four-visit witness exhibited rank drops approximately `2.5840`, `2.1440`, and `1.7878`.
+
+## Original PC-CC3 benchmark
+
+Run:
+
+```bash
+julia ScalableExample/explicit_degree2_certificate.jl 8
+julia GraphIndexedExample/explicit_graph_certificate.jl 8
 ```
 
-with `0 <= d <= a <= 1`. Use `PCCC_COORDINATES=normalized_gap` to select it. The normalized and physical searches write to different TSV files.
+The exact degree-two certificate has original PC-CC3 margin
 
-A matched normalized PowerShell experiment is:
+```text
+475/3904 > 0
+```
+
+and is non-vacuous over four visits. The graph-indexed construction uses four distinct relational certificates and documents the bounded matched sparse one-node comparison.
+
+## Deterministic generated results
+
+Regenerate:
+
+```bash
+python scripts/platoon_audit.py --json results/platoon_audit.json
+python scripts/export_trace_data.py --outdir results
+```
+
+Committed generated artifacts are checked byte-for-byte modulo newline normalization by `scripts/run_all_checks.py`.
+
+## Hardware metadata for the manuscript
+
+Record the machine used for the final licensed SOS run with PowerShell:
 
 ```powershell
-$env:PCCC_COORDINATES = "normalized_gap"
-$env:PCCC_DEGREES = "2"
-$env:PCCC_SOS_ORDER_OFFSETS = "0,1"
-$env:PCCC_MULTIPLIERS = "1,0,2.05"
+Get-CimInstance Win32_Processor |
+    Select-Object Name,NumberOfCores,NumberOfLogicalProcessors
 
-julia --project=. ComplexExample/pccc_onenode.jl
-julia --project=. ComplexExample/pccc_twonode.jl
-
-Remove-Item Env:PCCC_COORDINATES
-Remove-Item Env:PCCC_DEGREES
-Remove-Item Env:PCCC_SOS_ORDER_OFFSETS
-Remove-Item Env:PCCC_MULTIPLIERS
+Get-CimInstance Win32_ComputerSystem |
+    Select-Object TotalPhysicalMemory
 ```
 
-## Reproduced licensed-run boundary
-
-Reza Iraji reproduced the strict search on Windows with Julia 1.12.6, TSSOS v1.5.2, MosekTools, and a licensed MOSEK installation.
-
-The physical-coordinate search produced no accepted corrected-platoon certificate in the tested grids:
-
-- degree-2 one-node minimum-order cases were infeasible or unresolved;
-- degree-4 and degree-6 one-node cases were unresolved;
-- all degree-2 two-node minimum-order cases were infeasible;
-- the matched degree-2 `(1,0,2.05)` offset-1 cases were unresolved for both graphs.
-
-The exact scalable and graph-indexed certificates remain valid independently of those negative platoon synthesis results. See `SIMULATION_RESULTS.md` for the full numerical record.
-
-## Final manuscript reporting requirements
-
-Before resubmission, record:
-
-- exact MOSEK version;
-- CPU, memory, and operating system;
-- certificate degree and actual Putinar orders;
-- multiplier tuple;
-- wall time;
-- JuMP variable count;
-- top-level constraint/cone count and expanded PSD dimensions;
-- termination, primal, and dual statuses;
-- full-precision residuals and witness margins.
+The manuscript should report the OS, CPU, RAM, Julia version, TSSOS version, MosekTools/Mosek.jl versions, SOS orders, wall times, JuMP variable counts, top-level constraint counts, and strict termination/primal statuses for the final platoon verifier.
