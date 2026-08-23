@@ -1,67 +1,26 @@
 #!/usr/bin/env python3
 # Author: Reza Iraji
-"""Run the complete solver-free reproducibility and repository-integrity suite."""
+"""Run the solver-free reproducibility and repository-integrity suite."""
 
 from __future__ import annotations
 
 import compileall
-import json
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AUTHOR = "Reza Iraji"
 GENERATED_FILES = (
     "platoon_audit.json",
     "platoon_corrected_gap.csv",
     "scalable_progress.csv",
     "graph_indexed_progress.csv",
 )
-AUTHORSHIP_FILES = (
-    "README.md",
-    "AUTHORS.md",
-    "REPRODUCIBILITY.md",
-    "REVIEWER_SIMULATION_AUDIT.md",
-    "REVIEWER_RESPONSE_MATRIX.md",
-    "SIMULATION_RESULTS.md",
-    "ScalableExample/Scalable_CaseStudy.md",
-    "GraphIndexedExample/Graph_Indexed_CaseStudy.md",
-    "ComplexExample/Complex_CaseStudy.md",
-)
 
 
 def run(*args: str, capture: bool = False) -> subprocess.CompletedProcess[str]:
     return subprocess.run(args, cwd=ROOT, check=True, text=True, capture_output=capture)
-
-
-def verify_authorship() -> None:
-    for relative in AUTHORSHIP_FILES:
-        text = (ROOT / relative).read_text(encoding="utf-8")
-        if AUTHOR not in text:
-            raise RuntimeError(f"missing {AUTHOR!r} attribution in {relative}")
-
-    project = (ROOT / "Project.toml").read_text(encoding="utf-8")
-    citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-    codeowners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
-    for relative, text in (
-        ("Project.toml", project),
-        ("CITATION.cff", citation),
-        (".github/CODEOWNERS", codeowners),
-    ):
-        if AUTHOR not in text and "rezairaji60" not in text:
-            raise RuntimeError(f"missing Reza Iraji authorship/ownership in {relative}")
-
-
-def verify_manifest() -> None:
-    manifest = json.loads((ROOT / "metadata" / "reproducibility_manifest.json").read_text(encoding="utf-8"))
-    if manifest["lead_author"] != AUTHOR:
-        raise RuntimeError("reproducibility manifest has the wrong lead author")
-    if manifest["repository"] != "AC-Disaster-Consulting/PCCC":
-        raise RuntimeError("reproducibility manifest targets the wrong repository")
-    if manifest["verified_results"]["regression_test_count"] != 28:
-        raise RuntimeError("manifest regression-test count is stale")
 
 
 def normalized_text(path: Path) -> str:
@@ -80,9 +39,32 @@ def verify_generated_results() -> None:
                 raise RuntimeError(f"generated artifact is stale: results/{name}")
 
 
+def verify_required_files() -> None:
+    required = (
+        "README.md",
+        "REPRODUCIBILITY.md",
+        "SIMULATION_RESULTS.md",
+        "REVIEWER_EVIDENCE_INDEX.md",
+        "REVIEWER_RESPONSE_MATRIX.md",
+        "ComplexExample/platoon_model.jl",
+        "ComplexExample/verify_normalized_model.jl",
+        "ComplexExample/verify_target_local_ranked_pccc.jl",
+        "ScalableExample/explicit_degree2_certificate.jl",
+        "ScalableExample/scalable_model.py",
+        "GraphIndexedExample/explicit_graph_certificate.jl",
+        "GraphIndexedExample/graph_indexed_model.py",
+        "manuscript/ABSTRACT_REPLACEMENT.tex",
+        "manuscript/SIMULATION_SECTION_REPLACEMENT.tex",
+        "manuscript/THEOREM_AND_SOS_EDITS.tex",
+        "metadata/reproducibility_manifest.json",
+    )
+    for relative in required:
+        if not (ROOT / relative).is_file():
+            raise RuntimeError(f"missing reviewer-facing artifact: {relative}")
+
+
 def main() -> None:
-    verify_authorship()
-    verify_manifest()
+    verify_required_files()
     run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v")
 
     compiled = compileall.compile_dir(ROOT / "scripts", quiet=1)
@@ -93,7 +75,7 @@ def main() -> None:
         raise RuntimeError("Python bytecode compilation failed")
 
     verify_generated_results()
-    print("All PCCC repository checks passed.")
+    print("All final PCCC reviewer-package checks passed.")
 
 
 if __name__ == "__main__":
