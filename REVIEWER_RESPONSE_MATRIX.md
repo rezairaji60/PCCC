@@ -3,91 +3,117 @@
 **Lead author and repository maintainer:** Reza Iraji  
 **Paper coauthors:** Felipe Galarza-Jimenez and Majid Zamani
 
-This matrix covers every point in the decision letter and the three detailed reviews. “Implemented” means the supporting code, derivation, or reproduced numerical record is present in the repository. Manuscript edits are specified precisely but still need to be integrated into the complete IEEE source.
+This matrix reflects the final reviewer-facing evidence after the strict four-visit platoon SOS verification. “Verified” means the supporting derivation/code exists and every numerical SOS block used for the claim meets the strict `OPTIMAL / FEASIBLE_POINT` policy.
 
 ## Decision letter
 
-| Issue | Current assessment | Required response | Status |
-|---|---|---|---|
-| Contribution appears to combine two known approaches | The equivalence theorem is real, but the introduction does not sharply separate persistence from safety/stability certificates | Reframe the contribution around relational transitive closure, well-founded descent, and arbitrary switching; add a direct comparison table | Manuscript edit required |
-| Benefit of closure certificates is unclear | The original prose stated expressiveness but did not operationalize finite revisits | Explain that persistence permits finitely many visits and requires reasoning over pairs of reachable states; use the exact four-visit trace | Text supplied in `MANUSCRIPT_SIMULATION_REPLACEMENT.md` |
-| Simulations are unconvincing | Confirmed; the old complex result is unsupported | Remove the old degree-6 claim; include the exact scalable degree-2 example and the audited licensed-run record | Implemented |
-| Convex program cannot certify repeated visits | Confirmed for `s^(3,a)=1` | State the cancellation explicitly; use non-unit multipliers; accept only strict solver statuses | Implemented and regression-tested |
-| Forward invariance is not shown | Confirmed omission | Add exact component and velocity-difference bounds | Implemented |
-| Theorem/SOS presentation and inconsistencies | Several comments remain in the manuscript source | Apply the targeted edits below | Manuscript edit required |
+| Issue | Final resolution | Status |
+|---|---|---|
+| Contribution appears to combine two known approaches | Reframe around graph-indexed relational closure for persistence, retain original PC-CC theorem, and add a minimal target-local ranked sufficient proposition motivated by the repeated-visit platoon | Manuscript integration required |
+| Benefit of closure certificates is unclear | Four actual finite-set visits are now certified on the submitted platoon graph; the scalable benchmark separately exercises original PC-CC3 non-vacuously | Verified |
+| Simulations are unconvincing | Replace the unsupported degree-6 claim with a strict four-visit platoon SOS certificate and the exact scalable original-PC-CC3 benchmark | Verified |
+| Convex program cannot certify repeated visits | Agree that the submitted unit-multiplier SOS-3 instance was invalid; the corrected platoon uses premise-preserving target-local SOS implications plus SOS-R, while the scalable benchmark uses valid non-unit original-PC-CC3 multipliers | Verified correction |
+| Forward invariance is not shown | Exact reachable-set reduction and forward-invariant rectangle are included | Verified |
+| Theorem/SOS presentation and inconsistencies | Add path-lifting lemma, rename the direct SOS result as a proposition, and distinguish original PC-CC3 from the ranked extension | Manuscript integration required |
 
 ## Reviewer 1
 
-| Comment | Assessment of attached source | Proposed change | Status |
-|---|---|---|---|
-| Explain why the approach is needed and not replaceable by alternatives | Still too general; no side-by-side property/certificate comparison | Add a table comparing common barriers, path-complete barriers, common closure certificates, and PC-CCs across safety, finite visits, switching, and relational memory | Required |
-| Benchmark beyond 2D | Original case remains 2D | Add `n=4,8,16` scalable nonlinear runs with the same degree-2 certificate | Implemented |
-| Compare to other methods | No quantitative external comparison | At minimum explain why an invariance barrier is inapplicable because the witness enters `X_vf`; preferably add an LTL/falsification or reachability runtime baseline | Required/high value |
-| Graph and switched-system symbols are too similar | `\mathfrak G` and `\mathfrak S` remain visually similar | Rename the graph `G=(V,E,\Sigma)` and reserve `\mathcal S` for the system | Required |
-| Theorem 1 proof is too long | The proof remains long, especially the contrapositive | Extract a short path-lifting lemma; move finite-state necessity details to an appendix | Required |
-| `f_e` is vague | `f_e` no longer appears in the attached source | Keep it removed; use `f_\sigma` and defined word composition `f_\mathbf w` | Already fixed |
-| Clarify uniqueness of finite paths | Nonuniqueness should be stated explicitly | Add: “The compatible path need not be unique; existence is sufficient. The finitely branching tree of all choices has an infinite branch.” | Required |
-| SOS result should perhaps not be a corollary | The source still labels it a corollary | Rename it “Proposition (SOS sufficient conditions)” and state it is a computational sufficient condition | Required |
+| Comment | Final response | Status |
+|---|---|---|
+| Explain why the approach is needed and not replaceable by alternatives | Add a concise comparison table: invariance barriers exclude entry, whereas persistence permits finitely many visits and therefore needs relational/recurrent reasoning | Required manuscript edit |
+| Benchmark beyond 2D | Add scalable graph-indexed examples at `n=4,8,16`, all with four visits and degree-2 certificates | Verified |
+| Compare to other methods | Explain structurally why a safety barrier cannot certify a trace that enters `X_vf`; avoid fabricating runtime comparisons | Required manuscript edit |
+| Graph and switched-system symbols are too similar | Rename graph notation to `G=(V,E,\Sigma)` and reserve `\mathcal S` for the switched system | Required manuscript edit |
+| Theorem 1 proof is too long | Use the path-lifting lemma and shorten repeated path-existence arguments | Support text ready |
+| Clarify uniqueness of finite paths | State explicitly that a compatible graph path need not be unique; existence is sufficient | Support text ready |
+| SOS result should perhaps not be a corollary | Rename it “Proposition (SOS sufficient conditions for PC-CCs)” | Support text ready |
 
 ## Reviewer 3
 
-| Comment | Assessment | Proposed change | Status |
-|---|---|---|---|
-| Bring the non-vacuous four-visit example into the paper | Correct, but the old online example is invalid | Insert the scalable example and exact certificate directly in the paper | Implemented support material |
-| Frame Theorem 1 so the certificate connects graph and dynamics | Current lead-in remains easy to misread | Insert the reviewer’s framing sentence immediately before the theorem | Required |
-| Position within infinite-horizon temporal verification | Missing | State persistence as `F G \neg X_vf`; cite standard model-checking and representative infinite-state/hybrid LTL work | Required |
-| Abstract grammar | Still broken | Replace with “where a polynomial PC-CC with an SOS-compatible template certifies persistence” | Required |
+| Comment | Final response | Status |
+|---|---|---|
+| Bring a genuinely non-vacuous repeated-visit example into the paper | The nonlinear platoon now has four verified visits with an active recurrent SOS mechanism; the scalable example additionally exercises original PC-CC3 non-vacuously | Verified |
+| Frame Theorem 1 so the certificate connects graph and dynamics | Insert framing sentence immediately before the theorem | Support text ready |
+| Position within infinite-horizon temporal verification | State persistence as `F G \neg X_vf` and add standard temporal-verification references | Required manuscript edit |
+| Abstract grammar | Rewrite abstract after final page-constrained manuscript integration | Required manuscript edit |
 
 ## Reviewer 5
 
-| Comment | Assessment | Proposed change | Status |
-|---|---|---|---|
-| Unit-multiplier SOS-3 cancellation | Correct | Prohibit `s^(3,a)=1` for non-vacuous repeated visits and report actual multipliers | Implemented |
-| Two-node certificates collapse and lose source-state dependence | Correct for submitted coefficients | Do not present them as graph evidence; use the new certificate containing mixed source/destination terms | Implemented |
-| Show one-node failure and richer-graph success | Established exactly within a matched sparse-template class, not by the corrected platoon solver grid | Include the exact two-node construction and one-node PC-CC1 counterexamples `-315`, `-240`, `-52.5`; report corrected-platoon negative runs separately | Implemented with bounded claim |
-| Forward invariance | Reviewer’s suggested bounds are correct | Add `0.62` and `0.68` proof | Implemented |
-| Does every persistent system admit some PC-CC? | No completeness theorem is established | State: “Completeness of unrestricted PC-CCs for all persistent systems is not established here and remains open.” | Minor edit |
-| `|V|^3` SOS-3 scaling | Not explicit in submitted paper | Add counts `|E|`, `|E||V|`, and `|V|^3` before domain multipliers | Required |
-| Abstract grammar and subject-verb agreement | Both remain | Fix abstract and “PC-CCs, which generalize” | Required |
-| Running header cut off | Must be checked on compiled PDF | Shorten running title and visually inspect every page | Required QA |
-| Unused natural-number interval notation | Still present | Delete unused interval conventions | Required |
-| Missing parenthesis in PC-CC1 | Appears corrected | Keep corrected display | Already fixed |
-| Figure caption ambiguous about labels | Still potentially ambiguous | Draw two parallel self-loops or explain shorthand; each edge carries one symbol | Required |
-| Solver times and problem sizes | Missing from submitted paper | Report strict-search degree, actual Putinar orders, multiplier tuple, status, time, variables, top-level constraints, and expanded cone dimensions | Logging and licensed values implemented; expanded cone dimensions and hardware details pending |
-
-## Reproduced licensed corrected-platoon results
-
-| Configuration | Result | Interpretation |
+| Comment | Final response | Status |
 |---|---|---|
-| One node, degree 2, minimum Putinar order | Four tested tuples `INFEASIBLE`; two `SLOW_PROGRESS` | No strict candidate in tested grid |
-| One node, degrees 4 and 6, minimum order | All `SLOW_PROGRESS` | Numerically unresolved; not evidence |
-| Two nodes, degree 2, minimum order | All six tested tuples `INFEASIBLE` | No strict candidate in tested grid |
-| One node, degree 2, offset 1, `(1,0,2.05)` | `SLOW_PROGRESS/NO_SOLUTION`, 4,989 variables | Rejected |
-| Two nodes, degree 2, offset 1, `(1,0,2.05)` | `SLOW_PROGRESS/NO_SOLUTION`, 23,292 variables | Rejected |
+| Unit-multiplier SOS-3 cancellation | Explicitly acknowledge that `s^(3,a)=1` cancels the relevant closure term and remove the unsupported degree-6 claim | Verified correction |
+| Two-node certificates collapse and lose source-state dependence | The final platoon construction is graph-indexed and source-dependent through `W_{\ell_{pq}}(x)`; the scalable benchmark has four distinct mixed source/destination degree-2 polynomials | Verified |
+| Show one-node failure and richer-graph success | Use the exact scalable matched sparse-template comparison with residuals `-315`, `-240`, and `-52.5`; state the bounded nature of the claim | Verified |
+| Forward invariance | Add the exact low-branch separation, `R0 -> R1`, and `R1` invariance argument | Verified |
+| Does every persistent system admit some PC-CC? | Do not claim unrestricted completeness; state the limitation explicitly | Required manuscript edit |
+| `|V|^3` SOS-3 scaling | Report direct original-PC-CC counts and contrast with the target-local ranked formulation’s `|E| + |E||V| + |V|` block structure | Support text ready |
+| Abstract grammar and subject-verb agreement | Fix globally during manuscript pass | Required manuscript edit |
+| Running header cut off | Inspect compiled PDF page-by-page after integration | Required QA |
+| Unused natural-number interval notation | Delete unused notation | Required manuscript edit |
+| Figure caption ambiguous about labels | Clarify that each edge carries a single symbol; preserve submitted graph topology | Required manuscript edit |
+| Solver times and problem sizes | Platoon verifier reports order, degree, status, time, JuMP variables, and top-level constraints for every block; largest block is order 4 with 8,156 variables | Verified; hardware/MOSEK version still to record |
 
-These are bounded fixed-grid results, not unrestricted polynomial nonexistence proofs. The equivalent normalized leader-gap formulation is included to diagnose numerical scaling without changing certificate degree or mathematical content.
+## Final four-visit platoon evidence
 
-## Additional consistency and reproducibility issues found in the audit
+Physical benchmark: unchanged nonlinear plant, physical state domain, `X0`, `Xvf`, and submitted two-node graph.
 
-| Issue | Why it matters | Required change |
-|---|---|---|
-| `x_1` and `x_2` are velocities, but `x_2-x_1` is called an inter-vehicle gap | It is a relative velocity, not a physical spacing | Rename it “leader–follower velocity difference,” or add a position/spacing state |
-| The paper calls the simple certificate quadratic, but the realized polynomial is affine | Template degree and realized degree differ | Report “degree-at-most-two template with an affine realized certificate” |
-| Solver/package drift | Reproducibility requires an environment record | Keep `Project.toml`, TSSOS source pinning, Julia version, and final MOSEK/hardware metadata |
-| Legacy sets touch at velocity difference `2.5` | This obscures whether `t=0` is counted | Use disjoint corrected sets and list visit times explicitly |
-| Physical-coordinate SDP is poorly conditioned at higher order | Large coefficients and domains may obscure feasibility | Use the exactly equivalent normalized leader-gap coordinates as a conditioning diagnostic; do not describe scaling as a different system |
+Exact reachability facts:
+
+- low-`a` branch has zero visits with margin `56/1875`;
+- high branch `R0 -> R1`;
+- `R1` is forward invariant;
+- every reachable visit lies in `T = R1 \cap Xvf`;
+- witness visit times are exactly `1,2,3,4`.
+
+Explicit certificate:
+
+```math
+Z(a,d)=1-a+d,
+```
+
+```math
+C_{p,q}(x,y)=Z(y)-W_{\ell_{pq}}(x),
+```
+
+with shortest positive graph-path lengths
+
+```math
+\ell_{11}=\ell_{12}=\ell_{21}=1,\qquad \ell_{22}=2,
+```
+
+and affine rank
+
+```math
+R(a,d)=\frac{91/120-Z(a,d)}{19/1200}.
+```
+
+Strict SOS verification:
+
+- 4/4 target-local PC1 blocks certified;
+- 8/8 target-local PC2 blocks certified;
+- rank nonnegativity certified;
+- 2/2 SOS-R recurrent-node descent blocks certified;
+- every nontrivial block `OPTIMAL / FEASIBLE_POINT`;
+- four-visit rank drops approximately `2.5840`, `2.1440`, `1.7878`.
+
+The ranked formulation is a separate sufficient proposition and must not be described as original PC-CC3.
+
+## Direct original-PC-CC3 evidence
+
+The scalable graph-indexed benchmark remains the clean direct validation of the original PC-CC1--PC-CC3 framework:
+
+- dimensions `n=3,4,8,16`;
+- four positive-time visits;
+- four distinct degree-2 relational certificates;
+- exact original-PC-CC3 margin `475/3904 > 0`;
+- matched sparse one-node PC-CC1 failures `-315`, `-240`, `-52.5`.
 
 ## Recommended response posture
 
-The response letter should acknowledge the invalid complex-example claim directly rather than defend it. The strongest correction is:
-
-1. remove the unsupported degree-6 result and legacy logs from the evidentiary chain;
-2. explain the unit-multiplier cancellation;
-3. add the exact degree-2, dimension-scalable, non-vacuous example;
-4. give the platoon invariance proof and corrected four-visit behavior;
-5. report the licensed corrected-platoon search honestly as negative or unresolved within tested grids;
-6. state that the exact graph advantage is established only for the matched sparse-template comparison;
-7. avoid claiming unrestricted one-node infeasibility or solver superiority;
-8. add an external-method comparison before resubmission if feasible.
-
-This posture is more credible than presenting another numerically marginal high-degree polynomial.
+1. Thank the reviewers for identifying the unsupported submitted degree-6 instance and explicitly concede the unit-multiplier cancellation.
+2. State that the invalid numerical claim was removed rather than defended.
+3. Present the corrected four-visit platoon result: same plant, physical sets, and submitted graph; explicit degree-2/4 graph-indexed closure family; affine rank; strict SOS verification.
+4. Clearly identify the ranked condition as a new sufficient extension, not as PC-CC3.
+5. Use the scalable graph-indexed example to answer the request for a direct non-vacuous original-PC-CC3 experiment and higher-dimensional evidence.
+6. Keep all graph-benefit and nonexistence claims explicitly limited to the tested/matched template classes.
+7. Report strict solver statuses and reproducibility metadata, and do not cite failed exploratory runs as certificates.
