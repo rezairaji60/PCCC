@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Author: Reza Iraji
-"""Export trace data used by the revised simulation section."""
+"""Export deterministic trace data used by the revised simulation section."""
 
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ def write_platoon(path: Path) -> None:
     trajectory = platoon_audit.corrected_witness(12)
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(["time", "gap", "in_Xvf"])
+        writer.writerow(["time", "velocity_difference", "in_Xvf"])
         for time, state in enumerate(trajectory):
-            value = platoon_audit.gap(state)
+            value = platoon_audit.velocity_difference(state)
             visit = platoon_audit.CORRECTED_XVF[0] <= value <= platoon_audit.CORRECTED_XVF[1]
             writer.writerow([time, f"{float(value):.15g}", int(visit)])
 
