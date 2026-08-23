@@ -5,7 +5,7 @@
 
 ## Reproducibility environment
 
-The final reviewer-facing checks were reproduced on Windows using Python 3.12, Julia 1.12.6, TSSOS 1.5.2, JuMP, MosekTools 0.15.10, Mosek.jl 11.2.0, and a licensed MOSEK installation. CPU and RAM metadata should be copied into the manuscript from the final reproduction machine.
+The final reviewer-facing checks were reproduced on Microsoft Windows 11 Pro 10.0.26200 (ARM64) using Python 3.12, Julia 1.12.6, TSSOS 1.5.2, JuMP, MosekTools 0.15.10, Mosek.jl 11.2.0, and MOSEK 11.2.0. The final licensed SOS run used a Snapdragon(R) X 12-core X1E80100 @ 3.40 GHz CPU (12 physical cores, 12 logical processors) with 68,171,038,720 bytes of physical memory.
 
 ## Automated checks
 
@@ -13,7 +13,7 @@ The final reviewer-facing checks were reproduced on Windows using Python 3.12, J
 python scripts/run_all_checks.py
 ```
 
-The command runs the final solver-free regression/integrity suite and regenerates deterministic result files. `ComplexExample/verify_normalized_model.jl` independently confirms the normalized coordinates and four-visit witness.
+The command runs the final solver-free regression/integrity suite and regenerates deterministic result files. On the final clean clone it completed 14/14 tests successfully. `ComplexExample/verify_normalized_model.jl` independently confirms the normalized coordinates and four-visit witness.
 
 ## Four-visit nonlinear platoon: final verified result
 
@@ -97,7 +97,7 @@ R(a,d)=\frac{91/120-Z(a,d)}{19/1200}.
 - rank nonnegativity on `T`;
 - 2/2 recurrent-node unit-descent blocks.
 
-Every nontrivial block terminates `OPTIMAL / FEASIBLE_POINT`. The largest reported block uses Putinar order 4, 8,156 JuMP variables, and 12 top-level constraint objects. The exact reproduced console record is `results/final_ranked_platoon_sos.txt`.
+Every nontrivial block terminates `OPTIMAL / FEASIBLE_POINT`. The largest reported block uses Putinar order 4, 8,156 JuMP variables, and 12 top-level constraint objects. In the final clean-clone reproduction, the two order-4 TL-PC2 blocks solved in approximately 0.209 s and 0.210 s, respectively. The exact reproduced console record is `results/final_ranked_platoon_sos.txt`.
 
 On the four-visit witness, the three rank drops are
 
