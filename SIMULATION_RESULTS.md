@@ -5,18 +5,9 @@
 
 ## Reproducibility environment
 
-The exact and numerical checks below were reproduced by Reza Iraji on Windows from the repository `main` branch using:
-
-- Python 3.12;
-- Julia 1.12.6;
-- TSSOS v1.5.2 from its upstream GitHub release;
-- JuMP, MosekTools, and a licensed MOSEK installation.
-
-The exact MOSEK release number and hardware description still need to be captured for the final manuscript table.
+The final reviewer-facing checks were reproduced on Windows using Python 3.12, Julia 1.12.6, TSSOS v1.5.2, JuMP, MosekTools, and a licensed MOSEK installation. The exact MOSEK release number and hardware description should be captured before submission.
 
 ## Automated checks
-
-The repository contains 28 regression tests covering the legacy platoon claim, corrected platoon behavior, domain invariance, scalable and graph-indexed benchmarks, exact certificate margins, strict solver-status guardrails, authorship/provenance, and TSSOS variable-order compatibility.
 
 ```text
 python scripts/run_all_checks.py
@@ -25,125 +16,128 @@ OK
 All PCCC repository checks passed.
 ```
 
-The solver-free Julia programs also reproduced the dimension-eight exact results:
+`ComplexExample/verify_normalized_model.jl` independently confirms the normalized leader-gap coordinates and the four-visit witness.
 
-```text
-julia ScalableExample/explicit_degree2_certificate.jl 8
-finite-visit times = [5, 6, 7, 8]
-certificate degree = 2; nonzero monomials = 5
-exact SOS-3 margin = 475/3904
-```
+## Four-visit nonlinear platoon: final verified result
 
-```text
-julia GraphIndexedExample/explicit_graph_certificate.jl 8
-finite-visit times = [5, 6, 7, 8]
-degree = 2 for every C_pq
-matched one-node PC-CC1 witnesses = -315, -240, -105/2
-```
+The physical benchmark is unchanged:
 
-## Legacy complex-example audit
+- nonlinear two-car platoon dynamics;
+- submitted two-node graph `(1,1,1)`, `(1,2,2)`, `(2,2,1)`, `(1,1,2)`;
+- physical domain `0 <= x1 <= x2 <= 6`;
+- initial velocity-difference band `[3.6,3.8]`;
+- finite-visit velocity-difference band `[3.2,3.55]`.
 
-- Exact minimum second-step leader-follower velocity difference: `5185081/2000000 = 2.5925405`.
-- Legacy finite-visit upper bound: `2.5`.
-- Maximum positive-time visits: one.
-- All archived complex-example solver runs: `SLOW_PROGRESS`; degree 4 returns zero polynomials.
-- Conclusion: remove the degree-6/four-visit claim from the paper.
-
-## Corrected platoon behavior
-
-- Initial velocity-difference set: `[3.6,3.8]`.
-- Finite-visit velocity-difference set: `[3.2,3.55]`.
-- Worst-case witness: `x(0)=(2.4,6)`, repeated mode 1.
-- Positive-time visit differences: `3.2552`, `3.2794996608`, `3.399123884430082`, `3.5359885383919654`.
-- Fifth-step difference: `3.6654133881372535`; no return follows.
-- Forward-invariance margins: `0.62` in mode 1 and `0.68` in mode 2.
-- Certificate status: behavioral instance verified; no strict corrected-platoon SOS certificate has been obtained.
-
-## Licensed corrected-platoon synthesis results
-
-All numerical candidates are accepted only when JuMP reports both `OPTIMAL` and `FEASIBLE_POINT` and the full-precision sampled/witness residual checks pass. `SLOW_PROGRESS` is recorded but never treated as proof.
-
-### One-node physical-coordinate search
-
-The initial fixed-grid run tested certificate degrees 2, 4, and 6 with six non-unit multiplier tuples.
-
-| Certificate degree | JuMP variables | Result summary |
-|---:|---:|---|
-| 2 | 706 | Four tuples `INFEASIBLE`; two `SLOW_PROGRESS`; no primal solution |
-| 4 | 19,424 | All six `SLOW_PROGRESS`; no accepted candidate |
-| 6 | 219,758 | All six `SLOW_PROGRESS`; no accepted candidate |
-
-The degree-2 matched run with multiplier tuple `(s2,s3a,s3b)=(1,0,2.05)` and one extra Putinar order used orders `(3,3,2)`, 4,989 JuMP variables, and 61 top-level constraint objects. It terminated `SLOW_PROGRESS` with `NO_SOLUTION` and was rejected.
-
-### Two-node physical-coordinate search
-
-At certificate degree 2 and the minimum Putinar orders, all six tested multiplier tuples terminated `INFEASIBLE` with infeasibility certificates. Each model had 2,816 JuMP variables and 308 top-level constraint objects.
-
-The matched `(1,0,2.05)` run with one extra Putinar order used orders `(3,3,2)`, 23,292 JuMP variables, and 308 top-level constraint objects. It terminated `SLOW_PROGRESS` with `NO_SOLUTION` and was rejected.
-
-### Interpretation
-
-These runs establish only a bounded computational statement:
-
-> Under the tested fixed scalar multipliers and Putinar relaxation orders, neither the one-node nor the two-node degree-2 corrected-platoon formulation produced a strict certificate.
-
-They do not prove nonexistence of an unrestricted polynomial PC-CC. They also show that blindly increasing certificate degree or Putinar order causes a large semidefinite-model expansion without validated evidence.
-
-## Normalized leader-gap formulation
-
-To separate poor numerical scaling from relaxation infeasibility, the repository now includes the equivalent coordinates
+The exact reachability reduction uses normalized coordinates
 
 ```math
-a=x_2/6,\qquad d=(x_2-x_1)/6,
+a=x_2/6,\qquad d=(x_2-x_1)/6.
 ```
 
-with state domain `0 <= d <= a <= 1`. The normalized initial and finite-visit intervals are
+The low-`a` branch never reaches the finite-visit set, with exact separation margin `56/1875`. The potentially visiting initial rectangle
 
 ```math
-3/5\le d\le19/30,
-\qquad
-8/15\le d\le71/120.
+R_0=[5/6,1]\times[3/5,19/30]
 ```
 
-`ComplexExample/verify_normalized_model.jl` checks that this coordinate transformation reproduces both physical modes and the four-visit witness. The normalized SOS search is a conditioning experiment; it does not alter the underlying verification problem or certificate degree.
+is mapped by both modes into the forward-invariant rectangle
 
-## Putinar diagnostic for the exact scalable certificate
+```math
+R_1=[5/6,67/75]\times[4069/7500,5/6].
+```
 
-The degree-2 scalable certificate is valid by exact rational algebra. A separate TSSOS/MOSEK diagnostic tested whether each exact inequality belongs to the selected low-order Putinar quadratic module.
+Thus every reachable visit lies in
 
-| Condition | First strict certified order through order 4 |
-|---|---:|
-| PC-CC1, mode 1 | 4 |
-| PC-CC1, mode 2 | none (`SLOW_PROGRESS` with a feasible point at order 4) |
-| PC-CC2, mode 1 | none |
-| PC-CC2, mode 2 | none |
-| PC-CC3 | 2 |
+```math
+T=R_1\cap X_{vf}=[5/6,67/75]\times[4069/7500,71/120].
+```
 
-The exact PC-CC3 margin remains `475/3904 > 0`. Failure to obtain a particular low-order Putinar representation does not invalidate the exact polynomial inequalities; PC-CC2, for example, has an explicit nonnegative factorization on the box.
+The repeated-mode-1 witness from `x(0)=(2.4,6)` visits at times `1,2,3,4`; the physical velocity differences are
 
-## Scalable nonlinear benchmark
+```text
+3.2552
+3.2794996608
+3.399123884430082
+3.5359885383919654
+```
 
-- Tested dimensions: `n=2,4,8,16`.
-- Maximum visits: four.
-- Certificate degree: two.
-- Nonzero certificate monomials: five.
-- Relational term: `500 x_1 y_1`.
-- Fixed multipliers: `s2=1`, `s3a=0`, `s3b=41/20`.
-- Exact SOS-3 product-domain margin: `475/3904 = 0.121670081967...`.
+and the fifth-step value is `3.6654133881372535 > 3.55`.
 
-The same certificate works for every state dimension because it depends on the progress coordinate while the nonlinear dynamics couple that coordinate to all remaining states.
+### Explicit target-local ranked polynomial certificate
 
-## Two-node graph-indexed benchmark
+Define
+
+```math
+Z(a,d)=1-a+d,
+```
+
+```math
+W_1(w)=Z(f_1(w)),\qquad W_2(w)=W_1(f_1(w)).
+```
+
+For shortest positive submitted-graph path lengths
+
+```math
+\ell_{11}=\ell_{12}=\ell_{21}=1,\qquad \ell_{22}=2,
+```
+
+use
+
+```math
+C_{p,q}(x,y)=Z(y)-W_{\ell_{pq}}(x).
+```
+
+Then `C11`, `C12`, `C21` have degree at most 2 and `C22` degree at most 4. Define the affine nonnegative rank on `T`
+
+```math
+R(a,d)=\frac{91/120-Z(a,d)}{19/1200}.
+```
+
+`ComplexExample/verify_target_local_ranked_pccc.jl` strictly verifies by SOS/Positivstellensatz:
+
+- all four one-step graph-closure conditions;
+- all eight target-local backward-propagation implications;
+- rank nonnegativity on `T`;
+- recurrent-node unit descent for both graph nodes.
+
+Every nontrivial block terminates `OPTIMAL / FEASIBLE_POINT`. The largest reported block uses Putinar order 4, 8,156 JuMP variables, and 12 top-level constraint objects.
+
+The four-visit non-vacuity check gives recurrent relation value `C11=0` on each consecutive visit transition and rank drops
+
+```text
+2.58403853473683
+2.14404862004549
+1.78776782997151
+```
+
+all strictly above the required unit decrease.
+
+This is a strict SOS certificate for the target-local ranked path-complete persistence proposition. It is not labeled as the original PC-CC3 condition.
+
+## Original PC-CC3: independent non-vacuous graph-indexed benchmark
+
+The scalable graph-indexed benchmark remains the direct validation of the original PC-CC1--PC-CC3 framework.
 
 - Tested dimensions: `n=3,4,8,16`.
-- Graph edges: `(1,1,1)`, `(1,1,2)`, `(1,2,2)`, `(2,2,1)`.
-- Four symbolically distinct degree-2 certificates: `C_pq(x,y)=C0(x_p,y_q)`.
-- PC-CC3 is non-vacuous with the same exact margin `475/3904`.
-- Matched one-node fixed-coordinate templates fail PC-CC1 with exact residuals `-315` and `-240`; the average-coordinate template fails with `-52.5`.
-- The comparison is deliberately limited to this sparse template class; it does not assert global nonexistence of an unrestricted one-node polynomial certificate.
+- Four positive-time visits.
+- Four distinct degree-2 relational certificates `C_pq(x,y)=C0(x_p,y_q)`.
+- Fixed multipliers: `s2=1`, `s3a=0`, `s3b=41/20`.
+- Exact original-PC-CC3 product-domain margin: `475/3904 = 0.121670081967... > 0`.
+- Matched sparse one-node templates fail PC-CC1 with exact residuals `-315`, `-240`, and `-105/2`.
 
-## Structural problem sizes for the platoon graphs
+The comparison is limited to the matched sparse template class and is not a global one-node nonexistence claim.
 
-Before Positivstellensatz domain multipliers are expanded, the one-node graph has `2` SOS-1 conditions, `2` SOS-2 conditions, and `1` SOS-3 condition (`5` total). The submitted two-node graph has `4`, `8`, and `8`, respectively (`20` total). A full quadratic template in the four pair variables `(x,y)` has `15` coefficients, so the one-node and two-node certificate families contain `15` and `60` free certificate coefficients before multiplier variables are added.
+## Legacy results policy
 
-The reported `constraints` values from JuMP count top-level constraint objects/cones, not scalar coefficient-matching equations or PSD cone dimensions. A final reviewer-facing complexity table should report both JuMP-level counts and expanded cone dimensions.
+The previous degree-six/four-visit platoon claim is not used. The legacy implementation fixed `s^(3,a)=1`, which cancels the relevant closure term in SOS-3, and its archived solver runs did not meet the strict acceptance policy. Failed degree sweeps and CEGIS attempts remain development evidence only and are not reported as certificates.
+
+## Acceptance policy
+
+A numerical SOS result is reported only when JuMP returns both
+
+```text
+termination = OPTIMAL
+primal      = FEASIBLE_POINT
+```
+
+and the independent witness/domain checks pass. `SLOW_PROGRESS`, `ALMOST_OPTIMAL`, `TIME_LIMIT`, and approximate incumbents are never treated as proofs.
