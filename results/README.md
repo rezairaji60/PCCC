@@ -3,18 +3,34 @@
 **Lead author and repository maintainer:** Reza Iraji  
 **Paper coauthors:** Felipe Galarza-Jimenez and Majid Zamani
 
+This directory contains only deterministic or final reviewer-facing result artifacts.
 
-Generated analytical results belong in this directory. Run:
+## Final licensed platoon SOS record
+
+`final_ranked_platoon_sos.txt` is the reproduced console record for
+
+```bash
+julia --project=. ComplexExample/verify_target_local_ranked_pccc.jl
+```
+
+Every nontrivial SOS block in that record terminated `OPTIMAL/FEASIBLE_POINT`. The file also records the four visit times and the three non-vacuous rank drops.
+
+## Deterministic analytical artifacts
+
+Regenerate with
 
 ```bash
 python scripts/platoon_audit.py --json results/platoon_audit.json
+python scripts/export_trace_data.py --outdir results
 ```
 
-The `ComplexExample/*_results.txt` files on the original `main` branch are legacy solver logs. They contain `SLOW_PROGRESS` statuses and, at degree 4, zero polynomials. They are not accepted as certificates and should not be quoted in the revised manuscript.
+Files:
 
-Strict MOSEK runs write new TSV summaries and full-precision certificates under `ComplexExample/results/`. Those generated files should be committed only after independent review of statuses, residuals, and certificate data.
+- `platoon_audit.json` — exact/rational behavioral and forward-invariance audit data;
+- `platoon_corrected_gap.csv` — four-visit platoon trace for plotting;
+- `scalable_progress.csv` — exact scalable benchmark trace;
+- `graph_indexed_progress.csv` — exact graph-indexed benchmark trace.
 
-Trace CSV files for plotting are regenerated with `python scripts/export_trace_data.py`.
+`python scripts/run_all_checks.py` regenerates these deterministic files in a temporary directory and compares them with the committed copies.
 
-- `graph_indexed_progress.csv`: exact slow trace for the two-node graph-indexed benchmark, including the four-visit indicator and `C_11(x_0,y)`.
-
+Exploratory failed-search logs are intentionally excluded from the reviewer-facing package.
