@@ -53,5 +53,3 @@ Publication acceptance policy for numerical SOS blocks:
 - `results/` — deterministic generated evidence used for figures/tables.
 - `manuscript/` — revision-ready LaTeX inserts for the abstract, theory/SOS changes, and simulation section.
 - `REVIEWER_EVIDENCE_INDEX.md` and `REVIEWER_RESPONSE_MATRIX.md` — mapping from reviewer concerns to verified evidence.
-
-The final public home for this package is intended to be `https://github.com/rezairaji60/PCCC`.
