@@ -47,7 +47,7 @@ This matrix reflects the final reviewer-facing evidence after the strict four-vi
 | Completeness | Do not claim unrestricted completeness or polynomial-degree completeness | Limitation text ready |
 | `|V|^3` scaling | Report original-PC-CC block counts and ranked formulation block counts separately | Support text ready |
 | Figure/notation/grammar/running header | Apply during final six-page integration and visual PDF QA | Final manuscript QA |
-| Solver times/problem sizes | Final platoon transcript reports SOS order, polynomial degree, wall time, JuMP variables, top-level constraints, termination and primal status for every block | Verified; CPU/RAM pending |
+| Solver times/problem sizes | Final platoon transcript reports SOS order, polynomial degree, wall time, JuMP variables, top-level constraints, termination and primal status for every block; the reproduction environment is also recorded (MOSEK 11.2.0; Snapdragon X 12-core; 68,171,038,720 bytes RAM; Windows 11 Pro ARM64) | Verified |
 
 ## Final four-visit platoon evidence
 
@@ -65,6 +65,7 @@ This matrix reflects the final reviewer-facing evidence after the strict four-vi
   R(a,d)=\frac{91/120-Z(a,d)}{19/1200}.
   ```
 - 4/4 one-step closure blocks, 8/8 target-local propagation blocks, rank nonnegativity, and 2/2 SOS-R blocks all return `OPTIMAL / FEASIBLE_POINT`.
+- Largest SOS block: Putinar order 4, 8,156 JuMP variables, 12 top-level constraint objects; final reproduction times for the two order-4 TL-PC2 blocks were approximately 0.209 s and 0.210 s.
 - Witness rank drops: approximately `2.5840`, `2.1440`, `1.7878`.
 - Exact console record: `results/final_ranked_platoon_sos.txt`.
 
