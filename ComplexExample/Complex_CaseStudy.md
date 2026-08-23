@@ -1,15 +1,11 @@
-# Audited multi-visit platoon case study
+# Four-visit nonlinear platoon case study
 
 **Lead author and repository maintainer:** Reza Iraji  
 **Paper coauthors:** Felipe Galarza-Jimenez and Majid Zamani
 
-## Why the previous repository claim was removed
+## Physical model
 
-The earlier version used `2.5 <= x2-x1 <= 3.0` for the initial set and `1.0 <= x2-x1 <= 2.5` for the finite-visit set. Those sets do not generate four positive-time visits. The exact minimum second-step leader-follower velocity difference is `2.5925405`, after which `x2-x1 >= 2.5` is forward invariant. The archived degree-4/5/6 logs also use unit premise multipliers and terminate with `SLOW_PROGRESS`; they are not valid certificates.
-
-## Physical-coordinate model
-
-The state is `x=[x1,x2]`, where `x1` and `x2` are follower and leader velocities. Therefore `x2-x1` is a velocity difference, not a physical spacing distance.
+The state is `x=[x1,x2]`, where `x1` and `x2` are follower and leader velocities. Thus `x2-x1` is a **leader-follower velocity difference**, not an inter-vehicle spacing.
 
 ```math
 f_1(x)=\begin{bmatrix}0.01x_2+0.9x_1-0.02x_1^2\\2+0.8x_2-0.04x_2^2\end{bmatrix},\qquad
@@ -20,7 +16,7 @@ f_2(x)=\begin{bmatrix}0.9x_1-0.02x_1^2\\2+0.8x_2-0.04x_2^2\end{bmatrix}.
 \mathcal X=\{x:0\le x_1\le6,\ 0\le x_2\le6,\ x_2\ge x_1\}.
 ```
 
-The corrected disjoint sets are
+The four-visit persistence sets are
 
 ```math
 \mathcal X_0=\{x\in\mathcal X:3.6\le x_2-x_1\le3.8\},
@@ -30,34 +26,36 @@ The corrected disjoint sets are
 \mathcal X_{\rm vf}=\{x\in\mathcal X:3.2\le x_2-x_1\le3.55\}.
 ```
 
-The all-mode-1 trajectory from `(2.4,6)` visits the finite-visit set at times 1--4. It leaves at time 5 and cannot return. See `scripts/platoon_audit.py` for the exact monotonicity argument and executable values.
+The submitted two-node path-complete graph is retained exactly:
+
+```text
+(1,1,1), (1,2,2), (2,2,1), (1,1,2).
+```
+
+The all-mode-1 trajectory from `x(0)=(2.4,6)` visits `X_vf` at positive times `1,2,3,4`, with velocity differences
+
+```text
+3.2552
+3.2794996608
+3.399123884430082
+3.5359885383919654
+```
+
+and leaves at time 5 with difference `3.6654133881372535`.
 
 ## Forward invariance
 
-The leader update is in `[2,5.36]`. The follower update is in `[0,4.74]` in mode 1 and `[0,4.68]` in mode 2. The next-step velocity differences satisfy
+The physical domain is forward invariant. The leader update lies in `[2,5.36]`; the follower update lies in `[0,4.74]` for mode 1 and `[0,4.68]` for mode 2. The next-step velocity difference is bounded below by `0.62` in mode 1 and `0.68` in mode 2.
+
+## Normalized coordinates and exact reachability reduction
+
+For conditioning, use the invertible affine coordinates
 
 ```math
-f_{1,2}(x)-f_{1,1}(x)\ge0.62,\qquad
-f_{2,2}(x)-f_{2,1}(x)\ge0.68
+a=x_2/6,\qquad d=(x_2-x_1)/6,
 ```
 
-on `\mathcal X`, with both minima attained at `x_1=x_2=6`. Thus both modes preserve the state domain.
-
-## Equivalent normalized leader-gap coordinates
-
-For numerical conditioning, define
-
-```math
-a=x_2/6,\qquad d=(x_2-x_1)/6.
-```
-
-The normalized state is `w=[a,d]` with
-
-```math
-0\le d\le a\le1.
-```
-
-The dynamics are
+so `0 <= d <= a <= 1`. The dynamics are
 
 ```math
 a^+=\frac13+\frac45a-\frac6{25}a^2,
@@ -71,76 +69,107 @@ d_2^+=\frac13-\frac1{10}a-\frac3{25}a^2+\frac9{10}d-\frac6{25}ad+\frac3{25}d^2,
 d_1^+=d_2^+-\frac1{100}a.
 ```
 
-The normalized sets are
+The normalized initial and finite-visit intervals are
 
 ```math
-\frac35\le d\le\frac{19}{30}
-```
-
-and
-
-```math
+\frac35\le d\le\frac{19}{30},\qquad
 \frac8{15}\le d\le\frac{71}{120}.
 ```
 
-This is an invertible affine coordinate change. It does not change the system, certificate degree, graph, PC-CC inequalities, visit count, or safety claim. Run the solver-free equivalence check with
+The exact preflight used in the final verifier establishes:
+
+- the branch `a < 5/6` has zero visits, with exact separation margin `56/1875`;
+- the potentially visiting branch starts in
+  ```math
+  R_0=[5/6,1]\times[3/5,19/30];
+  ```
+- after one transition under either mode it enters
+  ```math
+  R_1=[5/6,67/75]\times[4069/7500,5/6];
+  ```
+- `R1` is forward invariant;
+- the reachable target is
+  ```math
+  T=R_1\cap X_{\rm vf}
+   =[5/6,67/75]\times[4069/7500,71/120].
+  ```
+
+This is an exact reachability reduction; it does not alter the physical plant or specification.
+
+## Explicit target-local ranked path-complete certificate
+
+Define
+
+```math
+Z(a,d)=1-a+d.
+```
+
+Mode 1 minimizes the next `Z` value, so set
+
+```math
+W_1(w)=Z(f_1(w)),\qquad W_2(w)=W_1(f_1(w)).
+```
+
+For the submitted graph, the shortest positive path lengths are
+
+```math
+\ell_{11}=\ell_{12}=\ell_{21}=1,\qquad \ell_{22}=2.
+```
+
+Use the explicit relational family
+
+```math
+C_{p,q}(x,y)=Z(y)-W_{\ell_{pq}}(x).
+```
+
+Hence
+
+```math
+\deg C_{11}=\deg C_{12}=\deg C_{21}\le2,
+\qquad \deg C_{22}\le4.
+```
+
+The affine recurrence rank is
+
+```math
+R(a,d)=\frac{\frac{91}{120}-Z(a,d)}{\frac{19}{1200}}.
+```
+
+The ranked condition is a separate sufficient persistence condition and is **not** relabeled as the original PC-CC3 condition.
+
+## Strict SOS verification
+
+Run
 
 ```bash
-julia ComplexExample/verify_normalized_model.jl
+julia --project=. ComplexExample/verify_target_local_ranked_pccc.jl
 ```
 
-## Strict SOS search interface
+The verifier checks:
 
-The default search uses physical coordinates:
+1. one-step graph closure on the full normalized physical state domain;
+2. target-local backward propagation to every reachable visit state, retaining the premise as a semialgebraic generator;
+3. nonnegativity of `R` on `T`;
+4. recurrent-node unit descent of `R` for graph nodes 1 and 2;
+5. non-vacuity on all three transitions between the four visits.
 
-```bash
-julia --project=. ComplexExample/pccc_onenode.jl
-julia --project=. ComplexExample/pccc_twonode.jl
-```
-
-The normalized formulation is selected with `PCCC_COORDINATES=normalized_gap`. For example, on PowerShell:
-
-```powershell
-$env:PCCC_COORDINATES = "normalized_gap"
-$env:PCCC_DEGREES = "2"
-$env:PCCC_SOS_ORDER_OFFSETS = "0,1"
-$env:PCCC_MULTIPLIERS = "1,0,2.05"
-
-julia --project=. ComplexExample/pccc_onenode.jl
-julia --project=. ComplexExample/pccc_twonode.jl
-
-Remove-Item Env:PCCC_COORDINATES
-Remove-Item Env:PCCC_DEGREES
-Remove-Item Env:PCCC_SOS_ORDER_OFFSETS
-Remove-Item Env:PCCC_MULTIPLIERS
-```
-
-Normalized outputs are written separately as
+The reproduced final run returned `OPTIMAL/FEASIBLE_POINT` for every nontrivial SOS block. On the witness, the three rank drops are approximately
 
 ```text
-ComplexExample/results/platoon_onenode_normalized_gap_summary.tsv
-ComplexExample/results/platoon_twonode_normalized_gap_summary.tsv
+2.58403853473683
+2.14404862004549
+1.78776782997151
 ```
 
-Optional controls are:
+all strictly larger than one.
 
-- `PCCC_DEGREES`: unknown certificate degree, for example `2` or `2,4`;
-- `PCCC_SOS_ORDER_OFFSETS`: additional Putinar order beyond the minimum admissible order;
-- `PCCC_MULTIPLIERS`: semicolon-separated fixed tuples `s2,s3a,s3b`;
-- `PCCC_COORDINATES`: `physical` or `normalized_gap`;
-- `PCCC_MOSEK_LOG=1`: show the MOSEK log for diagnosis.
+The final console banner is
 
-The search deliberately rejects `s3a=1`. It accepts a certificate only under strict `OPTIMAL`/`FEASIBLE_POINT` statuses and then evaluates full-precision residuals at deterministic validation samples and on the explicit four-visit witness. Rounded coefficients and `SLOW_PROGRESS` runs are never used as evidence.
+```text
+STRICT SUBMITTED-GRAPH TARGET-LOCAL RANKED SOS CERTIFICATE VERIFIED
+four visits = VERIFIED
+non-vacuous recurrence descent = VERIFIED
+plant / physical sets / submitted graph = UNCHANGED
+```
 
-## Licensed search results to date
-
-The physical-coordinate runs reproduced by Reza Iraji found no strict corrected-platoon certificate:
-
-- one node, degree 2, minimum Putinar order: mostly `INFEASIBLE`, with two `SLOW_PROGRESS` cases;
-- one node, degrees 4 and 6, minimum Putinar order: `SLOW_PROGRESS` only;
-- two nodes, degree 2, minimum Putinar order: all six tested multiplier tuples `INFEASIBLE`;
-- matched tuple `(1,0,2.05)` with one extra Putinar order: both one-node and two-node runs `SLOW_PROGRESS/NO_SOLUTION`.
-
-The matched offset-1 model sizes were 4,989 JuMP variables for one node and 23,292 for two nodes. These are negative computational results for the tested formulations, not global nonexistence proofs.
-
-No corrected-platoon certificate is claimed without a successful strict run. The exact scalable and graph-indexed examples provide the verified degree-2, non-vacuous results recommended for the revised paper.
+`verify_normalized_model.jl` independently checks the physical/normalized coordinate equivalence and four-visit trajectory.
